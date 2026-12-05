@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Book {
+  id          Int      @id @default(autoincrement())
+  title       String
+  subTitle    String
+  description String
+  author      String
+  publisher   String
+  coverImgUrl String
+  searchIndex String   @default("")
+  Review      Review[]
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  content   String
+  author    String
+  bookId    Int
+  Book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+}

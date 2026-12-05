@@ -1,0 +1,20 @@
+---
+description: EASMO 백엔드 개발 규칙
+globs: "**/*.{js,ts}"
+alwaysApply: false
+---
+
+- Node.js와 Express 기반으로 개발한다.
+- TypeScript를 기본으로 사용한다.
+- REST API 설계 원칙을 준수한다.
+- Controller, Service, Repository의 역할을 구분한다.
+- Controller에는 요청과 응답 처리만 담당하도록 한다.
+- 비즈니스 로직은 Service에서 처리한다.
+- DB 접근은 Prisma를 사용한다.
+- API 응답 형식을 일관성 있게 유지한다.
+- HTTP Status Code를 적절하게 사용한다.
+- 입력값 검증 및 예외 처리를 반드시 고려한다.
+- 민감한 정보나 환경변수를 코드에 직접 작성하지 않는다.
+- 기존 API와의 호환성을 우선적으로 고려한다.
+- 불필요한 추상화나 계층 분리는 지양한다.
+- 새로운 라이브러리 도입 전 필요성을 설명한다.
