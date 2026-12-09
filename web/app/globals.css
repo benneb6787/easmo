@@ -1,24 +1,434 @@
+@import "pretendard/dist/web/static/pretendard.css";
+@import "@radix-ui/themes/styles.css";
 @import "tailwindcss";
+@import "tw-animate-css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
+  --color-border: var(--border);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --font-sans: "Pretendard", sans-serif;
+  /* 2 — Input */
+  --color-input: var(--input);
+  --color-input-foreground: var(--input-foreground);
+  --color-input-hover: var(--input-hover);
+  --color-input-focus: var(--input-focus);
+  --color-input-invalid: var(--input-invalid);
+  /* 3 — Global semantic */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-focus: var(--primary-focus);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-focus: var(--secondary-focus);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-focus: var(--accent-focus);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-focus: var(--destructive-focus);
+  /* 4 — Component / region */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-focus: var(--sidebar-focus);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  /* 5 — Feedback (Toast + Button) */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-icon: var(--success-icon);
+  --color-success-hover: var(--success-hover);
+  --color-success-focus: var(--success-focus);
+  --color-success-solid: var(--success-solid);
+  --color-success-solid-foreground: var(--success-solid-foreground);
+  --color-success-solid-hover: var(--success-solid-hover);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-icon: var(--info-icon);
+  --color-info-hover: var(--info-hover);
+  --color-info-focus: var(--info-focus);
+  --color-info-solid: var(--info-solid);
+  --color-info-solid-foreground: var(--info-solid-foreground);
+  --color-info-solid-hover: var(--info-solid-hover);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-foreground: var(--info-soft-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-icon: var(--warning-icon);
+  --color-warning-hover: var(--warning-hover);
+  --color-warning-focus: var(--warning-focus);
+  --color-warning-solid: var(--warning-solid);
+  --color-warning-solid-foreground: var(--warning-solid-foreground);
+  --color-warning-solid-hover: var(--warning-solid-hover);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-error: var(--error);
+  --color-error-foreground: var(--error-foreground);
+  --color-error-icon: var(--error-icon);
+  --color-error-hover: var(--error-hover);
+  --color-error-soft: var(--error-soft);
+  --color-error-soft-foreground: var(--error-soft-foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* -----------------------------------------------------------------------------
+ * DS-02 × Radix Themes
+ * - Theme 권장: <Theme accentColor="green" grayColor="olive" radius="medium">
+ * - neutral → olive 1–12, primary(세이지) → green 1–12
+ * - 피드백 의미색 → grass / amber / tomato / blue (accent와 분리)
+ * ----------------------------------------------------------------------------- */
+
+:root,
+.radix-themes:where(.light, .light-theme),
+.light .radix-themes,
+.radix-themes:where(:not(.dark, .dark-theme)) {
+  /* EASMO neutral → olive (DS-02 §4) */
+  --olive-1: #fafaf8;
+  --olive-2: #f4f5f1;
+  --olive-3: #e8eae4;
+  --olive-4: #e0e3dc;
+  --olive-5: #d8dbd3;
+  --olive-6: #c8ccc4;
+  --olive-7: #b5bab1;
+  --olive-8: #9ba199;
+  --olive-9: #777d73;
+  --olive-10: #6b7168;
+  --olive-11: #41473f;
+  --olive-12: #1e241f;
+
+  /* EASMO primary(세이지) → green (DS-02 §3) */
+  --green-1: #f2f6f1;
+  --green-2: #e4ede2;
+  --green-3: #c9d9c7;
+  --green-4: #b5c9b3;
+  --green-5: #9bb89e;
+  --green-6: #82a88a;
+  --green-7: #719a7a;
+  --green-8: #64866b;
+  --green-9: #4e7056;
+  --green-10: #3d5945;
+  --green-11: #314a3a;
+  --green-12: #25372c;
+
+  /* Semantic (DS-02 §5) — Radix 의미 슬롯 */
+  --grass-9: #247344;
+  --grass-10: #1d5c37;
+  --grass-11: #247344;
+  --grass-12: #193b2d;
+  --amber-9: #a86412;
+  --amber-10: #8a5310;
+  --amber-11: #a86412;
+  --amber-12: #4d3409;
+  --tomato-9: #b83b36;
+  --tomato-10: #9f322e;
+  --tomato-11: #b83b36;
+  --tomato-12: #5c1d1a;
+  --blue-9: #356b91;
+  --blue-10: #2a5677;
+  --blue-11: #356b91;
+  --blue-12: #1f2d5c;
+}
+
+.dark,
+.dark .radix-themes,
+.radix-themes:where(.dark, .dark-theme) {
+  --olive-1: #1e241f;
+  --olive-2: #25372c;
+  --olive-3: #2e3831;
+  --olive-4: #353f38;
+  --olive-5: #41473f;
+  --olive-6: #4a5249;
+  --olive-7: #5a6259;
+  --olive-8: #6d756c;
+  --olive-9: #8a9188;
+  --olive-10: #9aa099;
+  --olive-11: #d8dbd3;
+  --olive-12: #fafaf8;
+
+  --green-1: #1a2620;
+  --green-2: #1e3028;
+  --green-3: #253c32;
+  --green-4: #2d4a3c;
+  --green-5: #355646;
+  --green-6: #3d5945;
+  --green-7: #4a6b54;
+  --green-8: #577a62;
+  --green-9: #64866b;
+  --green-10: #4e7056;
+  --green-11: #9ec5a8;
+  --green-12: #e4ede2;
+
+  --grass-9: #2d8f5c;
+  --grass-10: #247344;
+  --grass-11: #9fd4b0;
+  --grass-12: #e8f3eb;
+  --amber-9: #c47a1a;
+  --amber-10: #a86412;
+  --amber-11: #e8c48a;
+  --amber-12: #fbf1e3;
+  --tomato-9: #e05a54;
+  --tomato-10: #c94a44;
+  --tomato-11: #f0a8a4;
+  --tomato-12: #f9eaea;
+  --blue-9: #4a8bb5;
+  --blue-10: #3a6f94;
+  --blue-11: #9ec5e8;
+  --blue-12: #eaf1f7;
+}
+
+/* gray / accent aliases (Radix Theme data attributes) */
+.radix-themes:where([data-gray-color="olive"]),
+:root {
+  --gray-1: var(--olive-1);
+  --gray-2: var(--olive-2);
+  --gray-3: var(--olive-3);
+  --gray-4: var(--olive-4);
+  --gray-5: var(--olive-5);
+  --gray-6: var(--olive-6);
+  --gray-7: var(--olive-7);
+  --gray-8: var(--olive-8);
+  --gray-9: var(--olive-9);
+  --gray-10: var(--olive-10);
+  --gray-11: var(--olive-11);
+  --gray-12: var(--olive-12);
+}
+
+.radix-themes:where([data-panel-background="solid"]) {
+  --color-panel-solid: #ffffff;
+}
+
+:is(.dark, .dark-theme) .radix-themes:where([data-panel-background="solid"]) {
+  --color-panel-solid: var(--olive-2);
+}
+
+.radix-themes:where(:not(.dark, .dark-theme)) {
+  --color-background: var(--olive-1);
+  --color-panel-solid: #ffffff;
+}
+
+.radix-themes:where(.dark, .dark-theme) {
+  --color-background: var(--olive-1);
+}
+
+/* DS-02 — 앱 공통 토큰 (shadcn 관례 + EASMO 확장). Radix 스케일과 동기화. */
+:root,
+.radix-themes {
+  /* —— 1. 페이지 공통 —— */
+  --background: var(--olive-1);
+  --foreground: var(--olive-12);
+  --border: var(--olive-5);
+  --radius: 0.425rem;
+
+  /* —— 2. Input / TextArea / ComboTrigger —— */
+  --input: var(--olive-5);
+  --input-foreground: var(--olive-12);
+  --input-hover: var(--green-8);
+  --input-focus: var(--green-8);
+  --input-invalid: var(--tomato-9);
+
+  /* —— 3. 전역 시맨틱 —— */
+  --primary: var(--green-9);
+  --primary-foreground: #ffffff;
+  --primary-hover: var(--green-10);
+  --primary-focus: var(--green-8);
+  --secondary: var(--olive-2);
+  --secondary-foreground: var(--olive-11);
+  --secondary-hover: var(--olive-3);
+  --secondary-focus: var(--green-8);
+  --muted: var(--olive-2);
+  --muted-foreground: var(--olive-9);
+  --accent: var(--green-1);
+  --accent-foreground: var(--olive-12);
+  --accent-hover: var(--green-2);
+  --accent-focus: var(--green-8);
+  --destructive: var(--tomato-9);
+  --destructive-foreground: #ffffff;
+  --destructive-focus: var(--tomato-9);
+
+  /* —— 4. 컴포넌트·영역 —— */
+  --card: #ffffff;
+  --card-foreground: var(--olive-12);
+  --popover: #ffffff;
+  --popover-foreground: var(--olive-12);
+  --chart-1: var(--green-8);
+  --chart-2: var(--green-9);
+  --chart-3: var(--grass-9);
+  --chart-4: var(--blue-9);
+  --chart-5: var(--amber-9);
+  --sidebar: var(--olive-1);
+  --sidebar-foreground: var(--olive-12);
+  --sidebar-primary: var(--green-9);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--green-1);
+  --sidebar-accent-foreground: var(--green-12);
+  --sidebar-border: var(--olive-3);
+  --sidebar-focus: var(--green-8);
+
+  /* —— 5. 피드백 (Toast surface + Button 확장) —— */
+  --success: #e8f3eb;
+  --success-foreground: var(--grass-9);
+  --success-icon: var(--grass-9);
+  --success-hover: #dceee2;
+  --success-focus: var(--grass-9);
+  --success-solid: var(--grass-9);
+  --success-solid-foreground: #ffffff;
+  --success-solid-hover: var(--grass-10);
+  --success-soft: #e8f3eb;
+  --success-soft-foreground: var(--grass-9);
+  --info: #eaf1f7;
+  --info-foreground: var(--blue-9);
+  --info-icon: var(--blue-9);
+  --info-hover: #dce8f0;
+  --info-focus: var(--blue-9);
+  --info-solid: var(--blue-9);
+  --info-solid-foreground: #ffffff;
+  --info-solid-hover: var(--blue-10);
+  --info-soft: #eaf1f7;
+  --info-soft-foreground: var(--blue-9);
+  --warning: #fbf1e3;
+  --warning-foreground: var(--amber-9);
+  --warning-icon: var(--amber-9);
+  --warning-hover: #f5e8d5;
+  --warning-focus: var(--amber-9);
+  --warning-solid: var(--amber-9);
+  --warning-solid-foreground: #ffffff;
+  --warning-solid-hover: var(--amber-10);
+  --warning-soft: #fbf1e3;
+  --warning-soft-foreground: var(--amber-9);
+  --error: #f9eaea;
+  --error-foreground: var(--tomato-9);
+  --error-icon: var(--tomato-9);
+  --error-hover: #f0dede;
+  --error-soft: #f9eaea;
+  --error-soft-foreground: var(--tomato-9);
+
+  font-family: "Pretendard", sans-serif;
+}
+
+.dark,
+.dark .radix-themes,
+.radix-themes:where(.dark, .dark-theme) {
+  --background: var(--olive-1);
+  --foreground: var(--olive-12);
+  --border: var(--olive-5);
+
+  --input: var(--olive-5);
+  --input-foreground: var(--olive-12);
+  --input-hover: var(--green-8);
+  --input-focus: var(--green-8);
+  --input-invalid: var(--tomato-9);
+
+  --primary: var(--green-9);
+  --primary-foreground: #ffffff;
+  --primary-hover: var(--green-10);
+  --primary-focus: var(--green-8);
+  --secondary: var(--olive-5);
+  --secondary-foreground: var(--olive-12);
+  --secondary-hover: var(--olive-6);
+  --secondary-focus: var(--green-8);
+  --muted: var(--olive-5);
+  --muted-foreground: var(--olive-11);
+  --accent: var(--green-6);
+  --accent-foreground: var(--olive-12);
+  --accent-hover: var(--olive-6);
+  --accent-focus: var(--green-8);
+  --destructive: var(--tomato-9);
+  --destructive-foreground: #ffffff;
+  --destructive-focus: var(--tomato-9);
+
+  --card: var(--olive-2);
+  --card-foreground: var(--olive-12);
+  --popover: var(--olive-2);
+  --popover-foreground: var(--olive-12);
+  --chart-1: #7a9d81;
+  --chart-2: var(--green-9);
+  --chart-3: var(--grass-9);
+  --chart-4: var(--blue-9);
+  --chart-5: var(--amber-9);
+  --sidebar: var(--olive-2);
+  --sidebar-foreground: var(--olive-12);
+  --sidebar-primary: var(--green-9);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--green-6);
+  --sidebar-accent-foreground: var(--olive-12);
+  --sidebar-border: var(--olive-5);
+  --sidebar-focus: var(--green-8);
+
+  --success: var(--grass-9);
+  --success-foreground: #ffffff;
+  --success-icon: #ffffff;
+  --success-hover: var(--grass-10);
+  --success-focus: #3db87a;
+  --success-solid: var(--grass-9);
+  --success-solid-foreground: #ffffff;
+  --success-solid-hover: var(--grass-10);
+  --success-soft: #1a3328;
+  --success-soft-foreground: var(--grass-11);
+  --info: var(--blue-9);
+  --info-foreground: #ffffff;
+  --info-icon: #ffffff;
+  --info-hover: var(--blue-10);
+  --info-focus: #5aa0cf;
+  --info-solid: var(--blue-9);
+  --info-solid-foreground: #ffffff;
+  --info-solid-hover: var(--blue-10);
+  --info-soft: #1a2a38;
+  --info-soft-foreground: var(--blue-11);
+  --warning: var(--amber-9);
+  --warning-foreground: #ffffff;
+  --warning-icon: #ffffff;
+  --warning-hover: var(--amber-10);
+  --warning-focus: #dba048;
+  --warning-solid: var(--amber-9);
+  --warning-solid-foreground: #ffffff;
+  --warning-solid-hover: var(--amber-10);
+  --warning-soft: #3d2e1a;
+  --warning-soft-foreground: var(--amber-11);
+  --error: var(--tomato-9);
+  --error-foreground: #ffffff;
+  --error-icon: #ffffff;
+  --error-hover: var(--tomato-10);
+  --error-soft: #3d2423;
+  --error-soft-foreground: var(--tomato-11);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-primary-focus/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
 }
