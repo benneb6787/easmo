@@ -1,11 +1,5 @@
-"use client";
-
-import Link from "next/link";
-import Image from "next/image";
 import { MenuIcon } from "lucide-react";
 import ProfileMenu from "./ProfileMenu";
-import { UserInfo } from "@/types/UserInfo";
-import { WorkspaceInfo } from "@/types/WorkspaceInfo";
 
 export default function MobileHeader({ toggleSidebar }: { toggleSidebar: () => void }) {  
   return (

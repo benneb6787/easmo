@@ -1,17 +1,24 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import MobileDrawer from "./MobileDrawer";
 import MobileHeader from "./MobileHeader";
 import { MenuGroup } from "@/types/MenuGroup";
 
-export default function MobileSidebar({menus}: {menus:MenuGroup[]}) : React.ReactNode {
-    const [isOpen, setIsOpen] = useState(false);
+export default function MobileSidebar({
+    menus,
+    open,
+    onOpenChange,
+}: {
+    menus: MenuGroup[];
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}): React.ReactNode {
     const toggleSidebar = () => {
-        setIsOpen(!isOpen);
+        onOpenChange(!open);
     };
 
     const closeSidebar = () => {
-        setIsOpen(false);
+        onOpenChange(false);
     };
 
     useEffect(() => {
@@ -19,7 +26,7 @@ export default function MobileSidebar({menus}: {menus:MenuGroup[]}) : React.Reac
 
         const closeWhenLeavingMobile = () => {
             if (window.matchMedia(media).matches) {
-                setIsOpen(false);
+                onOpenChange(false);
             }
         };
 
@@ -32,12 +39,14 @@ export default function MobileSidebar({menus}: {menus:MenuGroup[]}) : React.Reac
             desktop.removeEventListener("change", closeWhenLeavingMobile);
             window.removeEventListener("resize", closeWhenLeavingMobile);
         };
-    }, []);
+    }, [onOpenChange]);
 
     return (
         <div className="md:hidden">
-            <MobileHeader toggleSidebar={toggleSidebar}/>
-            <MobileDrawer menus={menus} mobileOpen={isOpen} closeSidebar={closeSidebar} />
+            <div inert={open ? true : undefined}>
+                <MobileHeader toggleSidebar={toggleSidebar} />
+            </div>
+            <MobileDrawer menus={menus} mobileOpen={open} closeSidebar={closeSidebar} />
         </div>
     );
 }
