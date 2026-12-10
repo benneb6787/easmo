@@ -43,11 +43,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-focus: var(--destructive-focus);
-  /* 4 — Component / region */
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  /* 4 — sidebar */
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -56,6 +52,11 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-focus: var(--sidebar-focus);
+  /* 5 — Component / region */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -101,7 +102,6 @@
 }
 
 /* -----------------------------------------------------------------------------
- * DS-02 × Radix Themes
  * - Theme 권장: <Theme accentColor="green" grayColor="olive" radius="medium">
  * - neutral → olive 1–12, primary(세이지) → green 1–12
  * - 피드백 의미색 → grass / amber / tomato / blue (accent와 분리)
@@ -275,6 +275,16 @@
   --destructive-focus: var(--tomato-9);
 
   /* —— 4. 컴포넌트·영역 —— */
+  --sidebar: var(--olive-1);
+  --sidebar-foreground: var(--olive-12);
+  --sidebar-primary: var(--green-9);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--green-2);
+  --sidebar-accent-foreground: var(--green-12);
+  --sidebar-border: var(--olive-3);
+  --sidebar-focus: var(--green-8);
+
+  /* —— 5. 컴포넌트·영역 —— */
   --card: #ffffff;
   --card-foreground: var(--olive-12);
   --popover: #ffffff;
@@ -284,16 +294,8 @@
   --chart-3: var(--grass-9);
   --chart-4: var(--blue-9);
   --chart-5: var(--amber-9);
-  --sidebar: var(--olive-1);
-  --sidebar-foreground: var(--olive-12);
-  --sidebar-primary: var(--green-9);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--green-1);
-  --sidebar-accent-foreground: var(--green-12);
-  --sidebar-border: var(--olive-3);
-  --sidebar-focus: var(--green-8);
 
-  /* —— 5. 피드백 (Toast surface + Button 확장) —— */
+  /* —— 6. 피드백 (Toast surface + Button 확장) —— */
   --success: #e8f3eb;
   --success-foreground: var(--grass-9);
   --success-icon: var(--grass-9);
@@ -365,6 +367,15 @@
   --destructive-foreground: #ffffff;
   --destructive-focus: var(--tomato-9);
 
+  --sidebar: var(--olive-2);
+  --sidebar-foreground: var(--olive-12);
+  --sidebar-primary: var(--green-9);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--green-6);
+  --sidebar-accent-foreground: var(--olive-12);
+  --sidebar-border: var(--olive-5);
+  --sidebar-focus: var(--green-8);
+
   --card: var(--olive-2);
   --card-foreground: var(--olive-12);
   --popover: var(--olive-2);
@@ -374,14 +385,6 @@
   --chart-3: var(--grass-9);
   --chart-4: var(--blue-9);
   --chart-5: var(--amber-9);
-  --sidebar: var(--olive-2);
-  --sidebar-foreground: var(--olive-12);
-  --sidebar-primary: var(--green-9);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--green-6);
-  --sidebar-accent-foreground: var(--olive-12);
-  --sidebar-border: var(--olive-5);
-  --sidebar-focus: var(--green-8);
 
   --success: var(--grass-9);
   --success-foreground: #ffffff;

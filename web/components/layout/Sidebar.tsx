@@ -1,5 +1,8 @@
+"use client";
+
 import { MenuGroup } from "@/types/MenuGroup";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
     Users,
     Funnel,
@@ -27,8 +30,22 @@ export const iconMap = {
     fileCog: FileCog
 };
 export default function Sidebar({ menus }: { menus: MenuGroup[] }) : React.ReactNode {
+    const [inertOnMobile, setInertOnMobile] = useState(false);
+
+    useEffect(() => {
+        const media = "(max-width: 767px)";
+        const update = () => setInertOnMobile(window.matchMedia(media).matches);
+        update();
+        const mq = window.matchMedia(media);
+        mq.addEventListener("change", update);
+        return () => mq.removeEventListener("change", update);
+    }, []);
+
     return (
-        <aside className="hidden md:flex shrink-0 flex-col w-14 lg:w-64 border-r">
+        <aside
+            className="hidden md:flex shrink-0 flex-col w-14 lg:w-64 border-r"
+            inert={inertOnMobile ? true : undefined}
+        >
             <div className="flex h-14 items-center justify-center lg:justify-between lg:px-3">
                 <Link href="/home" className="flex items-center gap-2">
                 <Image src="/logo.png" alt="logo" width={26} height={26} />
@@ -40,7 +57,10 @@ export default function Sidebar({ menus }: { menus: MenuGroup[] }) : React.React
                 <SidebarNav menus={menus} />
             </nav>
             
-            <div className="flex h-14 items-center justify-center lg:justify-between lg:px-3 mb-2">
+            <div className={
+                "flex h-14 items-center justify-center " +
+                "lg:justify-between lg:px-3 lg:mb-3"
+            }>
                 <ProfileMenu />
             </div>            
         </aside>
