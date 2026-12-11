@@ -79,3 +79,61 @@
 - 오류·위험은 `danger`; Primary로 위험을 표현하지 않는다.
 - 색상만으로 상태를 전달하지 않고 텍스트·아이콘을 함께 쓴다 ([DS-01](./DESIGN-01-design-principles.md)).
 - 관련: 버튼 [DS-06](./DESIGN-06-button-interaction.md), 컴포넌트 [DS-07](./DESIGN-07-component-styles.md), 레이아웃 [DS-04](./DESIGN-04-spacing-layout.md).
+
+## 8. Web 구현 토큰 (`globals.css`)
+
+단일 소스: `web/app/globals.css`
+
+### 8.1 스택
+
+| import / 설정 | 역할 |
+|---------------|------|
+| `pretendard` CSS | 본문 폰트 ([DS-03](./DESIGN-03-typography.md)) |
+| `@radix-ui/themes/styles.css` | Themes 컴포넌트 기본 |
+| `tailwindcss` + `@theme inline` | `--color-*` → Tailwind 유틸 (`bg-primary` 등) |
+| `tw-animate-css` | 전환·애니메이션 유틸 |
+
+Radix `<Theme>` 권장: `accentColor="green"` `grayColor="olive"` `radius="medium"` — `(main)/layout.tsx`
+
+### 8.2 스케일 매핑 (문서 §3–§5 ↔ CSS)
+
+§3–§6의 **primary-50…900**, **neutral-50…900**은 기획용 이름이다. web에서는 아래 Radix 스케일에 매핑한다.
+
+| 기획 토큰 (예) | CSS 스케일 | 비고 |
+|----------------|------------|------|
+| neutral-50, background-primary | `--olive-1` | `--background` |
+| neutral-100 | `--olive-2` | `--secondary`, `--muted` (라이트) |
+| neutral-200~300, border | `--olive-3`~`5` | `--border`, `--input` |
+| neutral-700~900, 본문 | `--olive-11`~`12` | `--foreground` |
+| primary-50~100, 선택 배경 | `--green-1`~`2` | `--accent`, sidebar accent |
+| primary-600~700, CTA | `--green-9`~`10` | `--primary`, `--primary-hover` |
+| success / warning / danger / info | `--grass-*`, `--amber-*`, `--tomato-*`, `--blue-*` | §5 Semantic; 피드백 블록 |
+
+`grayColor="olive"` 시 Radix `--gray-1`…`12` = `--olive-1`…`12`.
+
+### 8.3 shadcn 관례 블록 (`:root` / `.radix-themes`)
+
+`@theme inline`으로 Tailwind에 노출된다.
+
+| 블록 | 변수 (요약) | Tailwind 예 |
+|------|-------------|-------------|
+| 1 페이지 | `background`, `foreground`, `border`, `radius` (0.425rem) | `bg-background`, `rounded-lg` |
+| 2 Input | `input`, `input-foreground`, `input-hover`, `input-focus`, `input-invalid` | `border-input`, `border-input-focus` |
+| 3 시맨틱 | `primary` · `secondary` · `accent` · `destructive` + `foreground` / `hover` / `focus`, `muted` | `bg-primary`, `outline-primary-focus/50` |
+| 4 영역 | `card`, `popover`, `sidebar-*`, `chart-1`…`5` | `bg-sidebar`, `text-sidebar-foreground` |
+| 5 피드백 | `success`·`info`·`warning`·`error` + `-solid*` / `-hover` / `-focus` / 다크 `-soft*` | `bg-success-solid` ([DS-06](./DESIGN-06-button-interaction.md) §7.3) |
+
+- **라이트/다크:** `.dark` / `.radix-themes.dark`에서 동일 변수명 재정의 (카드·피드백 surface 값만 변경).
+- **Radix 포커스:** `.radix-themes { --focus-8: color-mix(..., var(--primary-focus) 50%, transparent); }` — Themes 컨트롤과 앱 outline 톤 정렬.
+- **Toast(예정):** 블록 5 surface만. `chart-*`는 차트 전용.
+- **`--destructive`** (버튼·폼) vs **`--error`** (Toast type=error) — tomato 계열, 용도별 이름.
+
+### 8.4 Base layer
+
+```css
+* { border-border; outline-primary-focus/50; }
+body { bg-background text-foreground; }
+html { font-sans; } /* Pretendard */
+```
+
+컴포넌트는 [DS-07](./DESIGN-07-component-styles.md) §10에 따라 `ring-*` 대신 outline·border 포커스를 쓴다.

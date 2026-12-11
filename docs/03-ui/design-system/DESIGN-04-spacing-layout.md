@@ -26,14 +26,17 @@
 
 ## 3. Layout Size
 
-| 항목 | 기준 크기 |
-|---|---:|
-| Header Height | 64px |
-| Sidebar Width | 240px |
-| Sidebar Collapsed | 72px |
-| Main Content Padding | 24px |
-| Card Padding | 24px |
-| Form Max Width | 800px |
+[COMMON-01](../common/COMMON-01-layout.md) 레이아웃(사이드바 + 콘텐츠 열) 기준. Tailwind 구현 예: `h-14`, `w-14`, `lg:w-64`.
+
+| 항목 | 기준 크기 | 비고 |
+|---|---:|---|
+| Mobile Header Height | 48px | `h-12`, `< md` |
+| Content / Sidebar Row Height | 56px | 로고 행·프로필 행·보조 헤더 `h-14` |
+| Sidebar Width (Desktop) | 256px | `lg:w-64`, 라벨 포함 |
+| Sidebar Width (Tablet) | 56px | `w-14`, 아이콘 레일 |
+| Main Content Padding | 24px | 화면별 `p-6` 등 |
+| Card Padding | 24px | |
+| Form Max Width | 800px | |
 
 ## 4. Border Radius
 
@@ -46,13 +49,17 @@
 
 ## 5. Border
 
-| 구분 | 기준 |
-|---|---|
-| 기본 테두리 | 1px solid |
-| 구분선 | neutral-200 |
-| 입력 테두리 | neutral-300 |
-| Focus 테두리 | primary-500 |
-| Error 테두리 | danger |
+| 구분 | 기준 | `globals.css` / Tailwind |
+|---|---|---|
+| 기본 테두리 | 1px solid | `border border-border` (`--olive-5`) |
+| 구분선 | 옅은 neutral | `border-border` 또는 `bg-border` (`hr`) |
+| 입력 테두리 | 기본 | `border-input` |
+| 입력 Hover | — | `border-input-hover` (`--green-8`) |
+| 입력 Focus | — | `border-input-focus` |
+| 오류 | danger | `border-input-invalid` / `border-destructive` |
+| 사이드바 | — | `sidebar-border` |
+
+Focus 링(box-shadow `ring-*`)은 사용하지 않는다 ([DS-07](./DESIGN-07-component-styles.md) §10).
 
 ## 6. 적용 정책
 

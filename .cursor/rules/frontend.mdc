@@ -12,3 +12,26 @@ alwaysApply: false
 - 불필요한 useEffect 사용을 지양한다.
 - API 호출과 UI 로직을 적절히 분리한다.
 - 기존 프로젝트의 구조와 패턴을 우선한다.
+
+## className 줄바꿈
+
+- `className`: **1–7번( Layout~Typography )은 한 row**, **8번 Interaction·9번 Animation**은 family당 row. 조건 없고 논리 3줄 이하 → `` `…` ``, 그 외 → `{["…"].join(" ")}`. 상세: `.cursor/skills/easmo-classname-format/SKILL.md`
+
+## UI 컴포넌트 스타일 (DS-07)
+
+### 안티 패턴 — `ring` · `shadow`
+
+공통 UI·레이아웃 컴포넌트(`web/components/**`)와 페이지 스타일 작성 시 아래는 **사용하지 않는다**.
+
+- `shadow-sm`, `shadow-md`, `shadow-lg`, `shadow-xl` 등 **drop shadow**
+- `ring`, `ring-*`, `ring-offset-*` (Tailwind ring = **box-shadow** 기반 포커스 링)
+- shadcn 기본값 복사 시 붙는 `shadow-*` / `ring-*` 조합
+
+### 권장 패턴
+
+- 면 구분: `border border-border` + `shadow-none`
+- 포커스: `web/components/constants/focus-styles.ts` (`focusVisibleOutlineBase` 등). 입력은 `focusVisibleInputBorder` (`--ring`·`ring-*` 미사용). 신규 인터랙티브 UI 시 `.cursor/skills/easmo-interactive-focus/SKILL.md` 참고
+- 오류: `aria-invalid:border-destructive aria-invalid:ring-0` (테두리만)
+- 팝오버·모달·드롭다운: `bg-popover border border-border shadow-none`
+
+기준 구현: `web/components/ui/Button.tsx`, `Input.tsx`, `AlertDialog.tsx`. 상세는 `docs/03-ui/design-system/DESIGN-07-component-styles.md`.

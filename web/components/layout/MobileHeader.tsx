@@ -1,18 +1,22 @@
-"use client";
-
-import Link from "next/link";
-import Image from "next/image";
 import { MenuIcon } from "lucide-react";
+import { focusVisibleOutlineSidebar } from "@/components/constants/focus-styles";
 import ProfileMenu from "./ProfileMenu";
-import { UserInfo } from "@/types/UserInfo";
-import { WorkspaceInfo } from "@/types/WorkspaceInfo";
 
 export default function MobileHeader({ toggleSidebar }: { toggleSidebar: () => void }) {  
   return (
-    <header className="flex h-12 items-center justify-between border-b lg:justify-between lg:px-3 border-box px-2">
+    <header
+      className={[
+        "flex h-12 items-center justify-between border-b border-box px-2",
+        "lg:justify-between lg:px-3",
+      ].join(" ")}
+    >
       <button
         onClick={toggleSidebar}
-        className="p-2 rounded-md hover:bg-sidebar-accent"
+        className={[
+          "p-2 rounded-md border border-transparent",
+          "hover:bg-sidebar-accent",
+          focusVisibleOutlineSidebar,
+        ].join(" ")}
       >
         <MenuIcon className="size-4" />
       </button>

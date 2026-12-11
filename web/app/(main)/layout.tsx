@@ -36,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
     return (
         <AppSessionProvider session={session}>
-            <Theme>
+            <Theme accentColor="green" grayColor="olive" radius="medium">
                 <MainLayout menus={menus}>{children}</MainLayout>
             </Theme>
         </AppSessionProvider>

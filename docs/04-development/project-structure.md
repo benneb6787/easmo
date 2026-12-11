@@ -10,7 +10,9 @@ easmo/
 
 ## web (목표)
 
-`app/(auth)`, `app/(app)`, `app/(admin)`, `components/ui`, `lib/api`
+`app/(auth)`, `app/(main)`, `app/(admin)`, `components/{ui,layout,constants}`, `lib/api`
+
+현재 `components` 목록: [web-components.md](../03-ui/reference/web-components.md)
 
 ## server (목표)
 

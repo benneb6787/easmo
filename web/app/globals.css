@@ -43,11 +43,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-focus: var(--destructive-focus);
-  /* 4 — Component / region */
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  /* 4 — sidebar */
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -56,6 +52,14 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-focus: var(--sidebar-focus);
+  --color-badge: var(--badge);
+  --color-badge-foreground: var(--badge-foreground);
+  --color-badge-hover: var(--badge-hover);
+  /* 5 — Component / region */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -101,7 +105,6 @@
 }
 
 /* -----------------------------------------------------------------------------
- * DS-02 × Radix Themes
  * - Theme 권장: <Theme accentColor="green" grayColor="olive" radius="medium">
  * - neutral → olive 1–12, primary(세이지) → green 1–12
  * - 피드백 의미색 → grass / amber / tomato / blue (accent와 분리)
@@ -226,6 +229,12 @@
   --color-panel-solid: #ffffff;
 }
 
+/* Portal 팝업(Select.Content 등)은 body 직하위 중첩 Theme — .dark 클래스 없이 html.dark 조상만 따름 */
+:is(.dark, .dark-theme) .radix-themes:where(:not(.light, .light-theme)) {
+  --color-background: var(--olive-1);
+  --color-panel-solid: var(--olive-2);
+}
+
 :is(.dark, .dark-theme) .radix-themes:where([data-panel-background="solid"]) {
   --color-panel-solid: var(--olive-2);
 }
@@ -275,6 +284,19 @@
   --destructive-focus: var(--tomato-9);
 
   /* —— 4. 컴포넌트·영역 —— */
+  --sidebar: var(--olive-1);
+  --sidebar-foreground: var(--olive-12);
+  --sidebar-primary: var(--green-9);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--green-2);
+  --sidebar-accent-foreground: var(--green-12);
+  --sidebar-border: var(--olive-3);
+  --sidebar-focus: var(--green-8);
+  --badge: var(--green-2);
+  --badge-foreground: var(--green-10);
+  --badge-hover: var(--green-3);
+
+  /* —— 5. 컴포넌트·영역 —— */
   --card: #ffffff;
   --card-foreground: var(--olive-12);
   --popover: #ffffff;
@@ -284,16 +306,8 @@
   --chart-3: var(--grass-9);
   --chart-4: var(--blue-9);
   --chart-5: var(--amber-9);
-  --sidebar: var(--olive-1);
-  --sidebar-foreground: var(--olive-12);
-  --sidebar-primary: var(--green-9);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--green-1);
-  --sidebar-accent-foreground: var(--green-12);
-  --sidebar-border: var(--olive-3);
-  --sidebar-focus: var(--green-8);
 
-  /* —— 5. 피드백 (Toast surface + Button 확장) —— */
+  /* —— 6. 피드백 (Toast surface + Button 확장) —— */
   --success: #e8f3eb;
   --success-foreground: var(--grass-9);
   --success-icon: var(--grass-9);
@@ -331,7 +345,12 @@
   --error-soft: #f9eaea;
   --error-soft-foreground: var(--tomato-9);
 
-  font-family: "Pretendard", sans-serif;
+  --default-font-family: "Pretendard", sans-serif;
+  --heading-font-family: var(--default-font-family);
+  --strong-font-family: var(--default-font-family);
+  --quote-font-family: var(--default-font-family);
+  --em-font-family: var(--default-font-family);
+  font-family: var(--default-font-family);
 }
 
 .dark,
@@ -365,6 +384,18 @@
   --destructive-foreground: #ffffff;
   --destructive-focus: var(--tomato-9);
 
+  --sidebar: var(--olive-2);
+  --sidebar-foreground: var(--olive-12);
+  --sidebar-primary: var(--green-9);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--green-6);
+  --sidebar-accent-foreground: var(--olive-12);
+  --sidebar-border: var(--olive-5);
+  --sidebar-focus: var(--green-8);
+  --badge: var(--green-10);
+  --badge-foreground: var(--green-12);
+  --badge-hover: var(--green-6);
+
   --card: var(--olive-2);
   --card-foreground: var(--olive-12);
   --popover: var(--olive-2);
@@ -374,14 +405,6 @@
   --chart-3: var(--grass-9);
   --chart-4: var(--blue-9);
   --chart-5: var(--amber-9);
-  --sidebar: var(--olive-2);
-  --sidebar-foreground: var(--olive-12);
-  --sidebar-primary: var(--green-9);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--green-6);
-  --sidebar-accent-foreground: var(--olive-12);
-  --sidebar-border: var(--olive-5);
-  --sidebar-focus: var(--green-8);
 
   --success: var(--grass-9);
   --success-foreground: #ffffff;
@@ -419,6 +442,11 @@
   --error-hover: var(--tomato-10);
   --error-soft: #3d2423;
   --error-soft-foreground: var(--tomato-11);
+}
+
+/* Radix Themes 포커스 링 — EASMO outline 토큰과 동일(50%) */
+.radix-themes {
+  --focus-8: color-mix(in oklab, var(--primary-focus) 50%, transparent);
 }
 
 @layer base {
