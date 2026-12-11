@@ -9,6 +9,19 @@
 | 화면 목적 | 사용자 확인, 입력 및 주요 작업 처리 |
 | 적용 위치 | 서비스 전체 화면 |
 | 접근 권한 | 호출 화면의 접근 권한에 따름 |
+| Web 구현 | `web/components/ui/AlertDialog.tsx`, `Dialog.tsx` — [web-components.md](../reference/web-components.md) §8 |
+
+### 구현 매핑
+
+| 기획 유형 | 컴포넌트 | 비고 |
+|-----------|----------|------|
+| 확인 모달 (§2.1) | `AlertDialog` | 취소 + 확인, `onConfirm` |
+| 입력 모달 (§2.2) | `Dialog` | `title`, `description`, `content`, `onConfirm` / `onCancel` |
+| 선택·복합 | `Dialog` + `content` | 본문에 `Combo` 등 배치 |
+
+버튼 스타일은 [DS-06](../design-system/DESIGN-06-button-interaction.md) (`AlertDialog` 취소: `soft`+`ghost`, 확인: `primary`).
+
+스모크: `web/app/(main)/test/dialog/`
 
 ## 2. Wireframe
 

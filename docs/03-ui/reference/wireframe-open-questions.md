@@ -62,8 +62,10 @@
 | 항목 | 권장 기준 |
 |------|-----------|
 | 화면 기준 | Desktop First |
-| 기본 Header 높이 | 64px |
-| 기본 Sidebar 너비 | 240px |
+| Mobile Header 높이 | 48px |
+| Sidebar 행 높이(로고·프로필) | 56px |
+| Sidebar 너비 (Desktop) | 256px |
+| Sidebar 너비 (Tablet 레일) | 56px |
 | 콘텐츠 여백 | 24px |
 | 카드 간격 | 16~24px |
 | 기본 콘텐츠 배경 | 밝은 중립색 |
@@ -76,9 +78,9 @@
 
 | 구분 | 검토 항목 | 제안 |
 |------|-----------|------|
-| Layout | 모바일 지원 | MVP는 데스크톱 우선, 태블릿 대응 고려 |
-| Sidebar | 축소 기능 | MVP에서는 고정형 우선 |
-| Header | 내 계정 정보 | MVP에서는 프로필 메뉴만 제공 가능 |
+| Layout | PC·Tablet·Mobile | **확정** — 사이드바+콘텐츠 2열, Breadcrumb는 콘텐츠 상단 ([COMMON-01](../common/COMMON-01-layout.md)) |
+| Sidebar | Tablet 아이콘 레일 | **확정** — `md`~`lg` 56px, `lg+` 256px ([COMMON-03](../common/COMMON-03-sidebar.md)) |
+| Profile | 버튼 + 팝오버 | **확정** — 사이드바 하단 / Mobile 헤더 ([COMMON-03](../common/COMMON-03-sidebar.md) §3.4) |
 | Modal | 외부 클릭 닫기 | 일반 모달 허용, 위험 작업 모달은 제한 |
 | Table | 페이지당 표시 수 | 10 / 20 / 50 |
 | Table | 전체 선택 | 현재 페이지 기준 |

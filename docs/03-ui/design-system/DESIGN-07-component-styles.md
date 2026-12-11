@@ -6,73 +6,97 @@
 |---|---|
 | 문서 ID | DS-07 |
 | 문서명 | Component Styles |
-| 목적 | 공통 UI 컴포넌트의 디자인 규칙 정의 |
+| 목적 | 공통 UI 디자인 규칙 및 **web 구현** 기준 |
+| 토큰 | `web/app/globals.css` ([DS-02 §8](./DESIGN-02-color-system.md)) |
+| 인벤토리 | [web-components.md](../reference/web-components.md) |
 
-## 2. Input
+## 2. 현재 구현 (`web/components`)
 
-- 높이: 40px
-- Border: 1px solid neutral-300
-- Radius: 8px
-- Focus: Primary Color
-- Error: Danger Color
-- Disabled: 회색 배경
+### 2.1 스타일 공통
 
-## 3. Select
+- **버튼:** Tailwind + `ui/button-style.ts`, `focusVisibleOutlineBase`
+- **입력·선택·다이얼로그:** 주로 `@radix-ui/themes` — 전역 `Theme` + CSS 변수로 톤 정렬
+- **레이아웃:** Tailwind `sidebar-*`, `popover`, `focus-styles` outline
 
-- 기본 Input과 동일한 크기
-- Dropdown Indicator 표시
-- 선택된 값 표시
-- 검색형 Select 지원 여부는 컴포넌트별 결정
+### 2.2 컴포넌트 맵
 
-## 4. Checkbox & Radio
+| 영역 | 파일 |
+|------|------|
+| constants | `focus-styles.ts` |
+| layout | `MainLayout`, `Sidebar`, `SidebarNav`, `ProfileMenu`, `Mobile*`, `Header`, `Breadcrumb` |
+| ui 입력 | `Text`, `NumberText`, `TextArea` |
+| ui 필드 | `Field`, `FieldText`, `FieldNumberText`, `FieldTextArea`, `FieldCombo` |
+| ui 선택 | `Combo`, `Check`, `RadioGroup`, `CheckGroup` |
+| ui 액션 | `Button`, `button-style.ts` |
+| ui 오버레이 | `Dialog`, `AlertDialog`, `Popover` |
 
-- 선택 상태 명확하게 표시
-- 선택 불가 상태 제공
-- Label 클릭으로도 선택 가능
-- 여러 선택이 필요한 경우 Checkbox 사용
-- 단일 선택인 경우 Radio 사용
+`Input.tsx` 없음 → `Text` 계열 사용.
 
-## 5. Badge
+## 3. Input · TextArea (구현)
 
-| 유형 | 용도 |
-|---|---|
-| Success | 완료, 활성 |
-| Warning | 대기, 주의 |
-| Danger | 실패, 오류 |
-| Info | 정보 |
-| Neutral | 일반 상태 |
+Radix Themes `TextField` / `TextArea`. 앱 Theme·`globals.css` 블록 2 (`input`, `input-focus`, `input-invalid`)가 Themes 필드에 간접 적용.
 
-## 6. Card
+커스텀 native input 도입 시:
 
-- 흰색 배경
-- 1px Border 또는 약한 Shadow
-- 12px Radius
-- 24px Padding
+| 항목 | 클래스·토큰 |
+|------|----------------|
+| Border | `border-input` |
+| Focus | `focusVisibleInputBorder` |
+| Error | `aria-invalid:border-input-invalid` |
+| 배경 | `bg-card`, `text-input-foreground` |
 
-## 7. Table
+## 4. Select · Combo
 
-- Header와 Body 시각적으로 구분
-- Row Height는 48~56px 기준
-- Hover 상태 제공
-- 정렬 가능한 컬럼 표시
-- Empty State 제공
-- 페이지네이션 규칙 통일
+`ui/Combo.tsx` — `Select.Root`, popper `maxHeight`, `ComboItem { code, value }`.
 
-## 8. Modal
+## 5. Checkbox · Radio
 
-- 배경 Overlay 적용
-- 제목 및 본문 구분
-- 하단 액션 영역 고정
-- ESC 및 외부 클릭 동작은 모달 유형별 정책 적용
+Themes `Checkbox`, `RadioGroup`, `CheckboxGroup` 래퍼. `Check`는 라벨 텍스트 포함.
 
-## 9. Tooltip
+## 6. Badge
 
-- 아이콘 버튼 및 축약된 정보에 사용
-- 짧고 명확한 설명 제공
-- 중요한 정보는 Tooltip에만 의존하지 않음
+공통 컴포넌트 없음. 목록 등은 `border-border` + `bg-accent` / `bg-muted` 패턴 ([CRM-01](../crm/CRM-01-customer-list.md) 테이블 상태 참고).
 
-## 10. 적용 정책
+## 7. Card · Table · Modal
 
-- Common 컴포넌트([COMMON-01](../common/COMMON-01-layout.md) ~ [COMMON-08](../common/COMMON-08-feedback.md))는 이 문서의 디자인 기준을 따름
-- 컴포넌트별 임의 색상 및 크기 사용 지양
-- 신규 UI 추가 시 기존 컴포넌트 스타일 재사용 우선
+- **Card:** `bg-card`, `border-border`, `shadow-none`, `rounded-lg`
+- **Table:** 페이지별 마크업; 헤더 `bg-muted/40`, 행 hover `bg-muted/30`
+- **Modal:** `Dialog` / `AlertDialog` — [COMMON-05](../common/COMMON-05-modal.md)
+
+## 8. 적용 정책
+
+- [web-components.md](../reference/web-components.md)에 없는 UI 추가 시 문서 갱신
+- 임의 hex·`gray-*` 하드코딩 지양 (`sidebar-*`, `primary` 등 시맨틱 우선)
+
+## 9. 스타일 안티 패턴 (Shadow · Ring)
+
+EASMO UI는 **평면 + 1px 보더**.
+
+### 9.1 금지
+
+`shadow-sm`~`lg`, `ring`, `ring-offset-*`, 전역 `--ring` 의존
+
+### 9.2 대신
+
+| 목적 | 방법 |
+|------|------|
+| 외곽 | `border border-border shadow-none` |
+| 버튼·네비 포커스 | `focus-styles.ts` outline |
+| 입력 포커스 | `focusVisibleInputBorder` |
+| 오류 | `aria-invalid:border-input-invalid` / `border-destructive` |
+
+### 9.3 className 줄바꿈
+
+`.cursor/skills/easmo-classname-format/SKILL.md`
+
+## 10. 공통 모듈
+
+| 모듈 | 상태 |
+|------|------|
+| `constants/focus-styles.ts` | 구현 |
+| `ui/button-style.ts` | 구현 |
+| `constants/components/input-styles.ts` | **예정** (native/Text 커스텀 border 통합 시) |
+
+## 11. 참고 파일
+
+`web/components/**` 전체 — [web-components.md](../reference/web-components.md)

@@ -9,6 +9,9 @@
 | 화면 목적 | 목록 형태의 데이터 조회 및 관리 |
 | 적용 위치 | 고객, 고객군, 캠페인, 승인, 계정 등 목록 화면 |
 | 접근 권한 | 호출 화면의 접근 권한에 따름 |
+| Web 구현 | 공통 `Table` 컴포넌트 **없음** — 목록 화면 `_components`에서 semantic `<table>` + DS-07 ([CRM-01](../crm/CRM-01-customer-list.md) `CustomerTable` 참고) |
+
+스타일: `border-border`, `bg-card`, 헤더 `bg-muted/40`, `shadow-none`.
 
 ## 2. Wireframe
 

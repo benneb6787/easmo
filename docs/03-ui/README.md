@@ -2,6 +2,8 @@
 
 공통 UI, 화면별 Wireframe·명세, 디자인 시스템.
 
+**Web 컴포넌트:** [reference/web-components.md](./reference/web-components.md) (`web/components/`) · 로드맵: [UI-COMPONENT-IMPROVEMENT-ROADMAP.md](./UI-COMPONENT-IMPROVEMENT-ROADMAP.md) · 토큰: [DESIGN-02 §8](./design-system/DESIGN-02-color-system.md)
+
 화면 식별자는 **`UI-ID`** (`CRM-01`, `ADM-01`, `AUTH-01`, `COMMON-01` 등). 상세는 [information-architecture.md](../01-planning/information-architecture.md).
 
 ## 인증
