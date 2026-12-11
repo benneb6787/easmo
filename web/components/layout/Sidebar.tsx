@@ -43,24 +43,42 @@ export default function Sidebar({ menus }: { menus: MenuGroup[] }) : React.React
 
     return (
         <aside
-            className="hidden md:flex shrink-0 flex-col w-14 lg:w-64 border-r"
+            className={[
+                "hidden flex-col shrink-0 w-14 border-r",
+                "md:flex",
+                "lg:w-64",
+            ].join(" ")}
             inert={inertOnMobile ? true : undefined}
         >
-            <div className="flex h-14 items-center justify-center lg:justify-between lg:px-3">
+            <div
+                className={[
+                    "flex h-14 items-center justify-center",
+                    "lg:justify-between lg:px-3",
+                ].join(" ")}
+            >
                 <Link href="/home" className="flex items-center gap-2">
                 <Image src="/logo.png" alt="logo" width={26} height={26} />
-                <div className="hidden lg:block text-xl font-bold text-primary">EASMO</div> 
+                <div
+                    className={[
+                        "hidden text-xl font-bold text-primary",
+                        "lg:block",
+                    ].join(" ")}
+                >
+                    EASMO
+                </div> 
                 </Link>
             </div>
             
-            <nav className="flex flex-col gap-1 p-2 sidebar sidebar-foreground sidebar-border flex-1">
+            <nav className="flex flex-1 flex-col gap-1 p-2 sidebar sidebar-foreground sidebar-border">
                 <SidebarNav menus={menus} />
             </nav>
             
-            <div className={
-                "flex h-14 items-center justify-center " +
-                "lg:justify-between lg:px-3 lg:mb-3"
-            }>
+            <div
+                className={[
+                    "flex h-14 items-center justify-center",
+                    "lg:mb-3 lg:justify-between lg:px-3",
+                ].join(" ")}
+            >
                 <ProfileMenu />
             </div>            
         </aside>
