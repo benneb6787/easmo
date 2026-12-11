@@ -10,9 +10,11 @@
 
 ## 2. Font Family
 
-- 기본 폰트: Pretendard
+- 기본 폰트: **Pretendard**
 - 한글 및 영문 혼합 텍스트 지원
-- 폰트 로딩 실패 시 시스템 기본 Sans-serif 사용
+- 폰트 로딩 실패 시 `sans-serif` fallback
+
+**Web:** `web/app/globals.css` 상단 `@import "pretendard/dist/web/static/pretendard.css"`, `@theme inline`의 `--font-sans: "Pretendard", sans-serif`, `@layer base`에서 `html { @apply font-sans; }`.
 
 ## 3. Font Size
 
