@@ -4,7 +4,6 @@ import { useState } from "react";
 import MobileSidebar from "./MobileSidebar";
 import Sidebar from "./Sidebar";
 import { MenuGroup } from "@/types/MenuGroup";
-import Header from "./Header";
 
 export default function MainLayout({
     menus,
@@ -25,10 +24,7 @@ export default function MainLayout({
             <div className="flex flex-1" inert={mobileNavOpen ? true : undefined}>
                 <Sidebar menus={menus} />
                 <div className="flex flex-1 flex-col">
-                    <Header />
-                    <div className="p-4">
-                        {children}
-                    </div>
+                    {children}
                 </div>
             </div>
         </div>
