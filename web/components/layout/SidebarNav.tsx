@@ -5,41 +5,53 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { iconMap } from "./Sidebar";
 import { usePathname } from "next/navigation";
+import { focusVisibleOutlineSidebar } from "@/components/constants/focus-styles";
 
 type SidebarNavVariant = "responsive" | "full";
 
 const navStyles = {
     groupTitle: {
-        full: "text-sm font-medium text-sidebar-primary ml-2 mt-3 mb-1 overflow-hidden text-ellipsis whitespace-nowrap cursor-default",
-        responsive:
-            "hidden lg:block text-sm font-medium text-sidebar-primary ml-2 overflow-hidden text-ellipsis whitespace-nowrap cursor-default",
+        full: "ml-2 mt-3 mb-1 text-sm font-medium text-sidebar-primary overflow-hidden text-ellipsis whitespace-nowrap cursor-default",
+        responsive: [
+            "hidden ml-2 text-sm font-medium text-sidebar-primary overflow-hidden text-ellipsis whitespace-nowrap cursor-default",
+            "lg:block",
+        ].join(" "),
     },
     itemList: {
         full: "flex flex-col gap-3",
-        responsive: "flex flex-col gap-2 lg:flex-col lg:gap-2",
+        responsive: [
+            "flex flex-col gap-2",
+            "lg:flex-col lg:gap-2",
+        ].join(" "),
     },
     itemWrapper: {
         full: "flex justify-center",
-        responsive: "flex justify-center lg:justify-start",
+        responsive: [
+            "flex justify-center",
+            "lg:justify-start",
+        ].join(" "),
     },
     link: {
         full: {
-            base:
-                "w-full flex items-center text-sidebar-foreground rounded-md border border-transparent p-3 cursor-pointer " +
-                "outline-none focus:ring-0 focus-visible:ring-0 focus-visible:border-sidebar-focus",
+            base: [
+                "flex items-center w-full p-3 rounded-md border border-transparent text-sidebar-foreground cursor-pointer",
+                focusVisibleOutlineSidebar,
+            ].join(" "),
             active: "bg-sidebar-accent",
             inactive: "hover:bg-sidebar-accent/50",
         },
         responsive: {
-            base:
-                "lg:w-full flex items-center text-sidebar-foreground rounded-md border border-transparent p-2 cursor-pointer " +
-                "outline-none focus:ring-0 focus-visible:ring-0 focus-visible:border-sidebar-focus",
+            base: [
+                "flex items-center p-2 rounded-md border border-transparent text-sidebar-foreground cursor-pointer",
+                "lg:w-full",
+                focusVisibleOutlineSidebar,
+            ].join(" "),
             active: "bg-sidebar-accent",
             inactive: "hover:bg-sidebar-accent/50",
         },
     },
     itemLabel:
-        "text-sm font-medium text-sidebar-foreground ml-2 overflow-hidden text-ellipsis whitespace-nowrap",
+        "ml-2 text-sm font-medium text-sidebar-foreground overflow-hidden text-ellipsis whitespace-nowrap",
 } as const;
 
 function linkClassName(variant: SidebarNavVariant, isActive: boolean): string {
@@ -82,8 +94,15 @@ export default function SidebarNav({
                                             <span className={navStyles.itemLabel}>{item.label}</span>
                                         ) : (
                                             <>
-                                                <span className="sr-only lg:hidden">{item.label}</span>
-                                                <span className={`hidden lg:block ${navStyles.itemLabel}`}>
+                                                <span className="sr-only lg:hidden">
+                                                    {item.label}
+                                                </span>
+                                                <span
+                                                    className={[
+                                                        `hidden ${navStyles.itemLabel}`,
+                                                        "lg:block",
+                                                    ].join(" ")}
+                                                >
                                                     {item.label}
                                                 </span>
                                             </>

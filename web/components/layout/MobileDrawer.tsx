@@ -4,6 +4,7 @@ import { MenuGroup } from "@/types/MenuGroup";
 import SidebarNav from "./SidebarNav";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { focusVisibleOutlineSidebar } from "@/components/constants/focus-styles";
 
 type SidebarNavVariant = "responsive" | "full";
 
@@ -28,23 +29,26 @@ export default function MobileDrawer({
 
     return (
         <div
-            className={`fixed inset-0 z-50 transition-transform duration-300 ${
+            className={[
+                "fixed inset-0 z-50",
+                "transition-transform duration-300",
                 mobileOpen
                     ? "translate-x-0 pointer-events-auto"
-                    : "-translate-x-full pointer-events-none"
-            }`}
+                    : "-translate-x-full pointer-events-none",
+            ].join(" ")}
             aria-hidden={!mobileOpen}
             inert={mobileOpen ? undefined : true}
         >
-            <div className="absolute inset-0 bg-sidebar p-2">
+            <div className="absolute inset-0 p-2 bg-sidebar">
                 <div className="flex justify-end p-2 border-b">
                     <button
                         ref={closeButtonRef}
                         type="button"
-                        className={
-                            "p-2 rounded-md border border-transparent hover:bg-sidebar-accent " +
-                            "outline-none focus:ring-0 focus-visible:ring-0 focus-visible:border-sidebar-focus"
-                        }
+                        className={[
+                            "p-2 rounded-md border border-transparent",
+                            "hover:bg-sidebar-accent",
+                            focusVisibleOutlineSidebar,
+                        ].join(" ")}
                         onClick={closeSidebar}
                         aria-label="메뉴 닫기"
                     >

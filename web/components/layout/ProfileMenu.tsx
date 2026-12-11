@@ -7,6 +7,13 @@ import { ChevronDown, Lock, LogOut, UserCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useContext, useId } from "react";
+import { focusVisibleOutlinePrimary } from "@/components/constants/focus-styles";
+
+const profileMenuItemClass = [
+    "flex items-center gap-2 p-2 rounded-md border border-transparent cursor-pointer",
+    "hover:bg-sidebar-accent/50",
+    focusVisibleOutlinePrimary,
+].join(" ");
 
 export default function ProfileMenu() {
     const appSession = useContext(AppSessionContext);
@@ -61,7 +68,13 @@ function ProfileMenuContent({ session }: { session: AppSession }) {
 
     const { userInfo, workspaceInfo } = session;
     return (
-        <div className="relative lg:w-full" ref={menuRef}>
+        <div
+            className={[
+                "relative",
+                "lg:w-full",
+            ].join(" ")}
+            ref={menuRef}
+        >
             <button
                 type="button"
                 ref={menuButtonRef}
@@ -69,25 +82,38 @@ function ProfileMenuContent({ session }: { session: AppSession }) {
                 aria-controls={isOpen ? menuId : undefined}
                 aria-expanded={isOpen}
                 aria-haspopup="menu"
-                className= {
-                    "flex items-center gap-2 cursor-pointer " +
-                    "lg:w-full lg:border lg:rounded-md lg:p-2 lg:hover:bg-sidebar-accent/50"
-                }
+                className={[
+                    "flex items-center gap-2 rounded-md border border-transparent cursor-pointer",
+                    "lg:w-full lg:p-2 lg:border-border lg:hover:bg-sidebar-accent/50",
+                    focusVisibleOutlinePrimary,
+                ].join(" ")}
                 onClick={() => setIsOpen(!isOpen)}
             >
-                <div className={
-                    "size-8 rounded-full flex items-center justify-center border border-transparent " +
-                    "bg-accent text-sidebar-primary transition-colors hover:bg-primary/15 outline-none " +
-                    "focus:border-accent-focus focus:ring-0 focus-visible:border-accent-focus focus-visible:ring-0 " +
-                    "lg:hover:bg-accent text-sidebar-primary"
-                }>
-                    <span className="text-sm font-bold text-accent-foreground">{userInfo.name.slice(0, 1)}</span>
+                <div
+                    className={[
+                        "flex items-center justify-center size-8 rounded-full border border-transparent bg-badge text-badge-foreground",
+                        "hover:bg-badge-hover",
+                        "lg:hover:bg-badge",
+                        "transition-colors",
+                    ].join(" ")}
+                >
+                    <span className="text-sm font-bold">{userInfo.name.slice(0, 1)}</span>
                 </div>
-                <div className="hidden lg:flex items-start flex-col">
+                <div
+                    className={[
+                        "hidden flex-col items-start",
+                        "lg:flex",
+                    ].join(" ")}
+                >
                     <span className="text-xs font-semibold text-muted-foreground">{workspaceInfo.name}</span>
                     <span className="text-sm font-medium">{userInfo.name}</span>
                 </div>
-                <div className="hidden lg:block ml-auto mr-1">
+                <div
+                    className={[
+                        "hidden ml-auto mr-1",
+                        "lg:block",
+                    ].join(" ")}
+                >
                     <ChevronDown className="size-3 text-muted-foreground" aria-hidden />
                 </div>
             </button>
@@ -96,22 +122,27 @@ function ProfileMenuContent({ session }: { session: AppSession }) {
                     <div
                         id={menuId}
                         aria-labelledby={menuButtonId}
-                        className={
-                        "absolute z-50 origin-top-right rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-none " +
-                        "right-0 top-full mt-3 w-58 " +
-                        "md:left-0 md:right-auto md:top-auto md:bottom-full md:mb-3 md:w-58" // desktop + tablet
-                    }>
-                        <div className="flex flex-col lg:hidden px-1 py-1">
-                            <div className="flex items-left flex-col gap-1 cursor-default">
+                        className={[
+                            "absolute z-50 origin-top-right right-0 top-full mt-3 w-58 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg",
+                            "md:left-0 md:right-auto md:top-auto md:bottom-full md:mb-3 md:w-58",
+                        ].join(" ")}
+                    >
+                        <div
+                            className={[
+                                "flex flex-col px-1 py-1",
+                                "lg:hidden",
+                            ].join(" ")}
+                        >
+                            <div className="flex flex-col items-start gap-1 cursor-default">
                                 <span className="text-xs font-semibold text-muted-foreground">{workspaceInfo.name}</span>
                                 <span className="text-sm font-medium">{userInfo.name}</span>
                             </div>
-                            <div className="h-px bg-border my-2" />
                         </div>
                         <div className="flex flex-col">
+                            <div className="lg:hidden my-2 h-px bg-border" />
                             <Link 
                                 href="/profile"
-                                className="flex items-center gap-2 cursor-pointer hover:bg-sidebar-accent/50 rounded-md p-2 " 
+                                className={profileMenuItemClass}
                                 onClick={() => { setIsOpen(false); }}
                             >
                                 <UserCog className="size-4" aria-hidden />
@@ -119,20 +150,20 @@ function ProfileMenuContent({ session }: { session: AppSession }) {
                             </Link>
                             <Link 
                                 href="/password"
-                                className="flex items-center gap-2 cursor-pointer hover:bg-sidebar-accent/50 rounded-md p-2 " 
+                                className={profileMenuItemClass}
                                 onClick={() => { setIsOpen(false); }}
                             >
                                 <Lock className="size-4" aria-hidden />
                                 <span className="text-sm">비밀번호 변경</span>
                             </Link>
-                            <div className="h-px bg-border my-2" />
+                            <div className="my-2 h-px bg-border" />
                             <form
                                 action={logout}
                                 onSubmit={() => { setIsOpen(false); }}
                             >
                                 <button
                                     type="submit"
-                                    className="w-full flex items-center gap-2 cursor-pointer hover:bg-sidebar-accent/50 rounded-md p-2 " 
+                                    className={[profileMenuItemClass, "w-full"].join(" ")}
                                 >
                                     <LogOut className="size-4" aria-hidden />
                                     <span className="text-sm">로그아웃</span>

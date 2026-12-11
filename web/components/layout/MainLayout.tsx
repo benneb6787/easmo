@@ -16,7 +16,7 @@ export default function MainLayout({
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
     return (
-        <div className="min-h-screen flex flex-col">
+        <div className="flex min-h-screen flex-col">
             <MobileSidebar
                 menus={menus}
                 open={mobileNavOpen}
@@ -24,9 +24,11 @@ export default function MainLayout({
             />
             <div className="flex flex-1" inert={mobileNavOpen ? true : undefined}>
                 <Sidebar menus={menus} />
-                <div className="flex-1 flex flex-col">
+                <div className="flex flex-1 flex-col">
                     <Header />
-                    {children}
+                    <div className="p-4">
+                        {children}
+                    </div>
                 </div>
             </div>
         </div>
