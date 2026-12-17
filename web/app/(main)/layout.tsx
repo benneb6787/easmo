@@ -1,27 +1,22 @@
 import MainLayout from "@/components/layout/MainLayout";
 import { adminMenus, companyAdminMenus, memberMenus } from "@/config/navigation";
-import { AppSession } from "@/types/AppSession";
 import { MenuGroup } from "@/types/MenuGroup";
-import { Theme } from "@radix-ui/themes";
 import { redirect } from "next/navigation";
 import AppSessionProvider from "@/context/AppSessionProvider";
+import { loadAppSessionFromApi } from "@/lib/auth/app-session";
+import { Suspense } from "react";
+import ToastProvider from "@/components/ui/Toast";
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+    return (
+        <Suspense fallback={null}>
+            <MainAuthenticatedShell>{children}</MainAuthenticatedShell>
+        </Suspense>
+    );
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
-    const session : AppSession = {
-        userInfo: {
-            name: "홍길동",
-            email: "hong@example.com",
-        },
-        workspaceInfo: {
-            name: "Company A",
-        },
-        membershipInfo: {
-            role: "MEMBER",
-        },
-    } as AppSession;
-
-    
-    if(!session.userInfo && !session.workspaceInfo && !session.membershipInfo) {
+async function MainAuthenticatedShell({ children }: { children: React.ReactNode }) : Promise<React.ReactNode> {
+    const session = await loadAppSessionFromApi();
+    if (!session) {
         redirect("/login");
     }
 
@@ -36,10 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
     return (
         <AppSessionProvider session={session}>
-            <Theme accentColor="green" grayColor="olive" radius="medium">
+            <ToastProvider>
                 <MainLayout menus={menus}>{children}</MainLayout>
-            </Theme>
+            </ToastProvider>
         </AppSessionProvider>
-    
-  );
+    );
 }
