@@ -7,23 +7,436 @@ datasource db {
   provider = "postgresql"
 }
 
-model Book {
-  id          Int      @id @default(autoincrement())
-  title       String
-  subTitle    String
-  description String
-  author      String
-  publisher   String
-  coverImgUrl String
-  searchIndex String   @default("")
-  Review      Review[]
+enum Role {
+  SYSTEM_ADMIN
+  COMPANY_ADMIN
+  MEMBER
 }
 
-model Review {
-  id        Int      @id @default(autoincrement())
+enum CustomerStatus {
+  ACTIVE
+  DELETED
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  COMPLETED
+  PAUSED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  NONE
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ConsentChannel {
+  EMAIL
+  SMS
+  KAKAO
+}
+
+enum ConsentStatus {
+  OPT_IN
+  OPT_OUT
+}
+
+enum CampaignEventType {
+  TARGETED
+  SENT
+  DELIVERED
+  FAILED
+  CLICKED
+}
+
+enum ImportJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum DuplicateHandling {
+  UPDATE
+  SKIP
+}
+
+enum FieldStorageKind {
+  CORE
+  ATTRIBUTE
+  CONSENT
+}
+
+enum FieldDataType {
+  TEXT
+  NUMBER
+  DATE
+  DATETIME
+  BOOLEAN
+  ENUM
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
   createdAt DateTime @default(now())
-  content   String
-  author    String
-  bookId    Int
-  Book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+
+  users          CompanyUser[]
+  policy         CompanyPolicy?
+  customerFields CompanyCustomerField[]
+  listColumns    CompanyListColumn[]
+  customers      Customer[]
+  segments       Segment[]
+  customerGroups CustomerGroup[]
+  campaigns      Campaign[]
+  importJobs     CustomerImportJob[]
+  auditLogs      AuditLog[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  companies CompanyUser[]
+}
+
+model CompanyUser {
+  id        String   @id @default(cuid())
+  companyId String
+  userId    String
+  role      Role
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company     Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permissions UserPermission?
+
+  @@unique([companyId, userId])
+  @@index([companyId])
+  @@index([userId])
+}
+
+model UserPermission {
+  id                 String  @id @default(cuid())
+  companyUserId      String  @unique
+  canApproveCampaign Boolean @default(true)
+
+  companyUser CompanyUser @relation(fields: [companyUserId], references: [id], onDelete: Cascade)
+}
+
+model CompanyPolicy {
+  id                      String            @id @default(cuid())
+  companyId               String            @unique
+  approvalRequired        Boolean           @default(false)
+  customerIdentifierField String            @default("externalId")
+  importDuplicateHandling DuplicateHandling @default(UPDATE)
+  /** 고객 목록에 노출 가능한 선택 컬럼(`CompanyListColumn`) 상한. 고정 `id` 제외. 시스템 관리자만 변경 */
+  maxListColumns          Int               @default(10)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model CompanyCustomerField {
+  id             String           @id @default(cuid())
+  companyId      String
+  fieldKey       String
+  label          String
+  storageKind    FieldStorageKind
+  dataType       FieldDataType    @default(TEXT)
+  options        Json?
+  coreColumn     String?
+  consentChannel ConsentChannel?
+  segmentable    Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, fieldKey])
+  @@index([companyId, storageKind])
+}
+
+model CompanyListColumn {
+  id        String @id @default(cuid())
+  companyId String
+  fieldKey  String
+  sortOrder Int
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, fieldKey])
+  @@index([companyId])
+}
+
+model Customer {
+  id         String         @id @default(cuid())
+  companyId  String
+  externalId String
+  name       String
+  email      String?
+  phone      String?
+  status     CustomerStatus @default(ACTIVE)
+  deletedAt  DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  company           Company                  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  attributes        CustomerAttribute[]
+  consents          CustomerConsent[]
+  groupMembers      CustomerGroupMember[]
+  audienceMembers   CampaignAudienceMember[]
+
+  @@unique([companyId, externalId])
+  @@index([companyId, status])
+  @@index([companyId, email])
+  @@index([companyId, phone])
+}
+
+model CustomerAttribute {
+  id         String  @id @default(cuid())
+  companyId  String
+  customerId String
+  key        String
+  value      String?
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, key])
+  @@index([companyId, key])
+}
+
+model CustomerConsent {
+  id         String         @id @default(cuid())
+  companyId  String
+  customerId String
+  channel    ConsentChannel
+  status     ConsentStatus
+  agreedAt   DateTime?
+  revokedAt  DateTime?
+  source     String?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, channel])
+  @@index([companyId])
+}
+
+model Segment {
+  id                       String    @id @default(cuid())
+  companyId                String
+  name                     String
+  description              String?
+  conditionDefinition      Json
+  conditionSummary         String?
+  lastEvaluatedMemberCount Int?
+  lastEvaluatedAt          DateTime?
+  createdById              String?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customerGroups CustomerGroup[]
+
+  @@index([companyId])
+}
+
+model CustomerGroup {
+  id             String   @id @default(cuid())
+  companyId      String
+  segmentId      String
+  memberCount    Int      @default(0)
+  materializedAt DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  company   Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  segment   Segment               @relation(fields: [segmentId], references: [id], onDelete: Restrict)
+  members   CustomerGroupMember[]
+  campaigns Campaign[]
+
+  @@index([companyId])
+  @@index([segmentId])
+}
+
+model CustomerGroupMember {
+  id              String   @id @default(cuid())
+  companyId       String
+  customerGroupId String
+  customerId      String
+  createdAt       DateTime @default(now())
+
+  group    CustomerGroup @relation(fields: [customerGroupId], references: [id], onDelete: Cascade)
+  customer Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerGroupId, customerId])
+  @@index([companyId])
+}
+
+model CustomerImportJob {
+  id          String          @id @default(cuid())
+  companyId   String
+  status      ImportJobStatus @default(PENDING)
+  fileName    String
+  summary     Json?
+  createdById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  company Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  rows    CustomerImportRow[]
+
+  @@index([companyId])
+}
+
+model CustomerImportRow {
+  id        String  @id @default(cuid())
+  jobId     String
+  rowNumber Int
+  outcome   String
+  message   String?
+
+  job CustomerImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+}
+
+model Campaign {
+  id              String         @id @default(cuid())
+  companyId       String
+  customerGroupId String
+  name            String
+  channel         ConsentChannel
+  scheduledAt     DateTime?
+  content         String
+  status          CampaignStatus @default(DRAFT)
+  settings        Json?
+  createdById     String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  company         Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customerGroup   CustomerGroup             @relation(fields: [customerGroupId], references: [id])
+  audiences       CampaignAudience[]
+  events          CampaignEvent[]
+  approval        CampaignApproval?
+  approvalHistory CampaignApprovalHistory[]
+
+  @@index([companyId, status])
+}
+
+model CampaignAudience {
+  id          String   @id @default(cuid())
+  companyId   String
+  campaignId  String
+  snapshotAt  DateTime @default(now())
+  memberCount Int
+
+  campaign Campaign                 @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  members  CampaignAudienceMember[]
+
+  @@index([campaignId])
+}
+
+model CampaignAudienceMember {
+  id         String @id @default(cuid())
+  audienceId String
+  customerId String
+  snapshot   Json
+
+  audience CampaignAudience @relation(fields: [audienceId], references: [id], onDelete: Cascade)
+  customer Customer         @relation(fields: [customerId], references: [id])
+
+  @@index([audienceId])
+}
+
+model CampaignEvent {
+  id         String            @id @default(cuid())
+  companyId  String
+  campaignId String
+  customerId String?
+  type       CampaignEventType
+  payload    Json?
+  createdAt  DateTime          @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, type])
+  @@index([companyId, createdAt])
+}
+
+model CampaignApproval {
+  id               String         @id @default(cuid())
+  companyId        String
+  campaignId       String         @unique
+  status           ApprovalStatus @default(NONE)
+  requestedById    String?
+  requestedAt      DateTime?
+  decidedById      String?
+  decidedAt        DateTime?
+  rejectReason     String?
+  campaignSnapshot Json?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, status])
+}
+
+model CampaignApprovalHistory {
+  id               String         @id @default(cuid())
+  companyId        String
+  campaignId       String
+  status           ApprovalStatus
+  actorId          String?
+  note             String?
+  campaignSnapshot Json?
+  createdAt        DateTime       @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  companyId  String?
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  company Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, createdAt])
+}
+
+model ImpersonationSession {
+  id              String    @id @default(cuid())
+  systemAdminId   String
+  targetCompanyId String
+  targetUserId    String
+  startedAt       DateTime  @default(now())
+  endedAt         DateTime?
+
+  @@index([systemAdminId])
+}
+
+model ServicePolicy {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
 }
