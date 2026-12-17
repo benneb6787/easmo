@@ -107,7 +107,7 @@ web/app/
   (admin)/companies/...
 ```
 
-- `lib/api/`: fetch 래퍼, 공통 에러 처리
+- `lib/api/`: fetch 래퍼, `ApiResult` 규격 — [web-api-client.md](./web-api-client.md)
 - 역할별 메뉴 구성은 [information-architecture.md](../01-planning/information-architecture.md)
 
 ## 6. 데이터베이스
@@ -125,7 +125,7 @@ web/app/
 | 2 | `web` AppShell·로그인·사이드바 | IA 골격 |
 | 3 | Company·Policy·계정 | `API-ACC`, 회사 설정 화면 |
 | 4 | Customer·Consent·Attribute·Import | CRM |
-| 5 | CustomerGroup | 세그먼트 |
+| 5 | Segment·CustomerGroup(캠페인 대상) | `API-SEG` |
 | 6 | Campaign 기본 CRUD·상태 | [campaign-state](../01-planning/campaign-state-and-approval.md) enum |
 | 7 | Approval 워크플로 | `API-APR` |
 | 8 | Audience 스냅샷·Mock 이벤트 | 결과 화면 |

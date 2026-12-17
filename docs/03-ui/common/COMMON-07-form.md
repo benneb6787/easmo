@@ -7,7 +7,7 @@
 | 화면 ID | COMMON-07 |
 | 화면명 | 폼 |
 | 화면 목적 | 데이터 등록 및 수정에 사용하는 공통 입력 UI 정의 |
-| 적용 위치 | 고객, 계정, 고객군, 캠페인 및 회사 설정 화면 |
+| 적용 위치 | 고객, 계정, 세그먼트, 캠페인 및 회사 설정 화면 |
 | Web 구현 | [web-components.md](../reference/web-components.md) §5–§7 |
 
 ## 2. Wireframe
@@ -29,7 +29,7 @@
 
 | 용도 | 컴포넌트 |
 |------|----------|
-| 일반·이메일·비밀번호·검색 등 | `Text` (`type` prop) |
+| 일반·이메일·비밀번호·검색 등 | `TextBox` (`type` prop) |
 | 숫자 | `NumberText` |
 | 여러 줄 | `TextArea` |
 | 라벨 + 필수 표시 | `FieldText`, `FieldNumberText`, `FieldTextArea` |

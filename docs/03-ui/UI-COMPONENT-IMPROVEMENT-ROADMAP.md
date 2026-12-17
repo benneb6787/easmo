@@ -26,7 +26,7 @@
 ### `ui/` (16)
 
 - **버튼:** `Button`, `button-style.ts`
-- **입력:** `Text`, `NumberText`, `TextArea`
+- **입력:** `TextBox`, `NumberText`, `TextArea`
 - **필드:** `Field`, `FieldText`, `FieldNumberText`, `FieldTextArea`, `FieldCombo`
 - **선택:** `Combo`, `Check`, `RadioGroup`, `CheckGroup`
 - **오버레이:** `Dialog`, `AlertDialog`, `Popover` (+ `PopoverClose`)

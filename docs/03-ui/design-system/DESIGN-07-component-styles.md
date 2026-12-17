@@ -24,13 +24,13 @@
 |------|------|
 | constants | `focus-styles.ts` |
 | layout | `MainLayout`, `Sidebar`, `SidebarNav`, `ProfileMenu`, `Mobile*`, `Header`, `Breadcrumb` |
-| ui 입력 | `Text`, `NumberText`, `TextArea` |
+| ui 입력 | `TextBox`, `NumberText`, `TextArea` |
 | ui 필드 | `Field`, `FieldText`, `FieldNumberText`, `FieldTextArea`, `FieldCombo` |
 | ui 선택 | `Combo`, `Check`, `RadioGroup`, `CheckGroup` |
 | ui 액션 | `Button`, `button-style.ts` |
 | ui 오버레이 | `Dialog`, `AlertDialog`, `Popover` |
 
-`Input.tsx` 없음 → `Text` 계열 사용.
+`Input.tsx` 없음 → `TextBox` 계열 사용.
 
 ## 3. Input · TextArea (구현)
 
