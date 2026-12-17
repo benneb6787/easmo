@@ -5,11 +5,12 @@ export default function Dialog({
     title,
     description,
     confirmText = "확인",
-    cancelText = "취소",
+    cancelText = "",
     content,
     maxWidth = "450px",
     onConfirm,
     onCancel,
+    open,
     children,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root> & {
@@ -20,14 +21,19 @@ export default function Dialog({
     content?: React.ReactNode,
     maxWidth?: string,
     onConfirm: () => void,
-    onCancel: () => void,
-    children: React.ReactNode
+    onCancel?: () => void,
+    open: boolean,
+    children?: React.ReactNode
 }) {
     return (
-        <DialogPrimitive.Root>
-            <DialogPrimitive.Trigger>
-                {children}
-            </DialogPrimitive.Trigger>
+        <DialogPrimitive.Root open={open}>
+            {
+                children && (
+                    <DialogPrimitive.Trigger>
+                        {children}
+                    </DialogPrimitive.Trigger>
+                )
+            }
 
             <DialogPrimitive.Content maxWidth={maxWidth}>
                 <DialogPrimitive.Title>{title}</DialogPrimitive.Title>
@@ -40,11 +46,15 @@ export default function Dialog({
                     </Flex>
                 )}
                 <Flex gap="3" mt="4" justify="end">
-                    <DialogPrimitive.Close>
-                        <Button variant="soft" intent="ghost" onClick={onCancel}>
-                            {cancelText}
-                        </Button>
-                    </DialogPrimitive.Close>
+                    {
+                        cancelText && (
+                            <DialogPrimitive.Close>
+                                <Button variant="soft" intent="ghost" onClick={onCancel}>
+                                    {cancelText}
+                                </Button>
+                            </DialogPrimitive.Close>
+                        )
+                    }
                     <DialogPrimitive.Close>
                         <Button onClick={onConfirm}>
                             {confirmText}
