@@ -1,5 +1,10 @@
-/** 시드 목업 전용 (`mock-crm-company.seed.ts`). 운영에서는 bcrypt 등으로 교체 예정 */
+import bcrypt from "bcrypt";
+
+/** 시드·기존 DB 호환 (`mock-crm-company.seed.ts` 이전 `$mock$seed-only$…` 해시) */
 const MOCK_SEED_PREFIX = "$mock$seed-only$";
+
+/** bcrypt cost factor (10–12 권장) */
+const BCRYPT_ROUNDS = 12;
 
 const SPECIAL_CHAR_PATTERN = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?]/;
 
@@ -24,14 +29,31 @@ export function isNewPasswordStrongEnough(plain: string): boolean {
   return s.length && s.alphabet && s.number && s.special;
 }
 
-export function verifyPassword(plain: string, passwordHash: string): boolean {
+function verifyMockSeedPassword(plain: string, passwordHash: string): boolean {
+  return passwordHash === `${MOCK_SEED_PREFIX}${plain}`;
+}
+
+function isBcryptHash(passwordHash: string): boolean {
+  return (
+    passwordHash.startsWith("$2a$") ||
+    passwordHash.startsWith("$2b$") ||
+    passwordHash.startsWith("$2y$")
+  );
+}
+
+export async function verifyPassword(
+  plain: string,
+  passwordHash: string,
+): Promise<boolean> {
   if (passwordHash.startsWith(MOCK_SEED_PREFIX)) {
-    return passwordHash === `${MOCK_SEED_PREFIX}${plain}`;
+    return verifyMockSeedPassword(plain, passwordHash);
+  }
+  if (isBcryptHash(passwordHash)) {
+    return bcrypt.compare(plain, passwordHash);
   }
   return false;
 }
 
-/** `verifyPassword`와 쌍. 시드·개발 환경용; 운영 bcrypt 전환 시 함께 교체 */
-export function hashPassword(plain: string): string {
-  return `${MOCK_SEED_PREFIX}${plain}`;
+export async function hashPassword(plain: string): Promise<string> {
+  return bcrypt.hash(plain, BCRYPT_ROUNDS);
 }
