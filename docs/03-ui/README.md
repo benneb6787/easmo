@@ -41,10 +41,10 @@
 | CRM-03 | 고객 등록 | `/app/customers/new` | COMPANY_ADMIN | [CRM-03](./crm/CRM-03-customer-create.md) |
 | CRM-04 | 고객 수정 | `/app/customers/[customerId]/edit` | COMPANY_ADMIN | [CRM-04](./crm/CRM-04-customer-edit.md) |
 | CRM-05 | 데이터 가져오기·결과 | `/app/customers/import`, `.../import/[jobId]` | COMPANY_ADMIN | [CRM-05](./crm/CRM-05-customer-import.md) |
-| SEG-01 | 고객군 목록 | `/app/segments` | MEMBER | [SEG-01](./segment/SEG-01-segment-list.md) |
-| SEG-02 | 고객군 생성 | `/app/segments/new` | MEMBER | [SEG-02](./segment/SEG-02-segment-create.md) |
-| SEG-03 | 고객군 상세 | `/app/segments/[segmentId]` | MEMBER | [SEG-03](./segment/SEG-03-segment-detail.md) |
-| SEG-04 | 고객군 수정 | `/app/segments/[segmentId]/edit` | MEMBER | [SEG-04](./segment/SEG-04-segment-edit.md) |
+| SEG-01 | 세그먼트 목록 | `/app/segments` | MEMBER | [SEG-01](./segment/SEG-01-segment-list.md) |
+| SEG-02 | 세그먼트 생성 | `/app/segments/new` | MEMBER | [SEG-02](./segment/SEG-02-segment-create.md) |
+| SEG-03 | 세그먼트 상세 | `/app/segments/[segmentId]` | MEMBER | [SEG-03](./segment/SEG-03-segment-detail.md) |
+| SEG-04 | 세그먼트 수정 | `/app/segments/[segmentId]/edit` | MEMBER | [SEG-04](./segment/SEG-04-segment-edit.md) |
 | CAM-01 | 캠페인 목록 | `/app/campaigns` | MEMBER | [CAM-01](./campaign/CAM-01-campaign-list.md) |
 | CAM-02 | 캠페인 등록 | `/app/campaigns/new` | MEMBER | [CAM-02](./campaign/CAM-02-campaign-create.md) |
 | CAM-03 | 캠페인 상세 | `/app/campaigns/[campaignId]` | MEMBER | [CAM-03](./campaign/CAM-03-campaign-detail.md) |

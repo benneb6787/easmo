@@ -54,18 +54,18 @@ web/components/
 
 | 파일 | 기반 | 비고 |
 |------|------|------|
-| `Text.tsx` | `TextField.Root` | `type`: text, email, password, tel, url, search (`search` 시 아이콘 슬롯) |
+| `TextBox.tsx` | `TextField.Root` | `TextBox` — `type`: text, email, password, tel, url, search (`search` 시 아이콘 슬롯) |
 | `NumberText.tsx` | `TextField.Root` | `type="number"` |
 | `TextArea.tsx` | Themes `TextArea` | |
 
-별도 `Input.tsx` 없음 — `Text` / `NumberText`가 역할 분담.
+별도 `Input.tsx` 없음 — `TextBox` / `NumberText`가 역할 분담.
 
 ## 6. `ui/` — 필드 래퍼 (`Field` + label)
 
 | 파일 | 조합 |
 |------|------|
 | `Field.tsx` | `fieldset` + `label` + `required` `*` / `sr-only (필수)`, `direction` vertical \| horizontal |
-| `FieldText.tsx` | `Field` + `Text` |
+| `FieldText.tsx` | `Field` + `TextBox` |
 | `FieldNumberText.tsx` | `Field` + `NumberText` |
 | `FieldTextArea.tsx` | `Field` + `TextArea` |
 | `FieldCombo.tsx` | `Field` + `Combo` |

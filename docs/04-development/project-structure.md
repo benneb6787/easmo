@@ -10,7 +10,7 @@ easmo/
 
 ## web (목표)
 
-`app/(auth)`, `app/(main)`, `app/(admin)`, `components/{ui,layout,constants}`, `lib/api`
+`app/(auth)`, `app/(main)`, `app/(admin)`, `components/{ui,layout,constants}`, `lib/api`, `proxy.ts` (세션 쿠키 낙관적 라우팅; 본 검증은 `(main)/layout`·`GET /auth/me`)
 
 현재 `components` 목록: [web-components.md](../03-ui/reference/web-components.md)
 
