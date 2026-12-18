@@ -10,7 +10,7 @@
 | §1 | 개요 | [project-overview.md](../00-overview/project-overview.md) |
 | §2 | 범위 | [scope-and-roadmap.md](../00-overview/scope-and-roadmap.md), [requirements.md](../01-planning/requirements.md) §2 |
 | §3–§4 | 권한·IA | [requirements.md](../01-planning/requirements.md) §3, [information-architecture.md](../01-planning/information-architecture.md) |
-| §5–§6 | CRM·세그먼트 | [requirements.md](../01-planning/requirements.md), [03-ui/crm](../03-ui/crm/), [03-ui/segment](../03-ui/segment/), [wireframe-open-questions](../03-ui/reference/wireframe-open-questions.md) (미확정 참고) |
+| §5–§6 | CRM·고객군 | [requirements.md](../01-planning/requirements.md), [03-ui/crm](../03-ui/crm/), [03-ui/segment](../03-ui/segment/), [wireframe-open-questions](../03-ui/reference/wireframe-open-questions.md) (미확정 참고) |
 | §7–§9 | 캠페인·승인 | [campaign-state-and-approval.md](../01-planning/campaign-state-and-approval.md), [03-ui/campaign](../03-ui/campaign/), [03-ui/approval](../03-ui/approval/) |
 | §10–§11 | 성과·대시보드 | [requirements.md](../01-planning/requirements.md), [03-ui/dashboard](../03-ui/dashboard/) |
 | §12–§14 | 관리·보안 | [requirements.md](../01-planning/requirements.md), [03-ui/admin](../03-ui/admin/), [authentication-and-authorization.md](../04-development/authentication-and-authorization.md) |
@@ -28,8 +28,8 @@ UI 인벤토리: [03-ui/README.md](../03-ui/README.md). API: [api-spec.md](../02
 | FR-CRM-02 | 가져오기 | CRM-05 | `API-CRM` import jobs |
 | FR-CRM-03 | 수신 동의 | CRM-02, CRM-04 | `API-CRM` |
 | FR-CRM-04 | 중복·가져오기 정책 | ADM-04, CRM-05 | `API-ACC` policy, import |
-| FR-CRM-05 | 필드 정의·목록 컬럼 | CRM-01, ADM-04 | `API-CRM` customer-fields, list-columns |
-| FR-SEG-01 | 세그먼트·추출 고객군 | SEG-01 ~ SEG-04 | `API-SEG` |
+| FR-CRM-05 | 목록 컬럼 | CRM-01, ADM-04 | `API-CRM` list-columns, `API-ACC` |
+| FR-SEG-01 | 정적 고객군 | SEG-01 ~ SEG-04 | `API-SEG` |
 | FR-CAM-01 | 캠페인 운영 | CAM-01 ~ CAM-05 | `API-CAM` |
 | FR-CAM-02 | 대상 스냅샷 | CAM-03, CAM-05 | `API-CAM` execute |
 | FR-CAM-03 | Mock 성과 | CAM-05 | `API-CAM` results/events |
