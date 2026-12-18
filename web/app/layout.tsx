@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Theme } from "@radix-ui/themes";
+
+import Header from "@/components/layout/MobileHeader";
+
 export const metadata: Metadata = {
   title: "EASMO",
   description: "Customer Relationship, Made Simple.",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="font-sans antialiased">
       <body className="flex min-h-screen flex-col">
-        <Theme accentColor="green" grayColor="olive" radius="medium">
-          {children}
-        </Theme>
+        {children}
       </body>
     </html>
   );

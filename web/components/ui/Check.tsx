@@ -4,17 +4,15 @@ export default function Check({
     isChecked = false, 
     disabled = false, 
     text = "",
-    onCheckedChange = (checked: boolean) => {},
     ...props
 }: React.ComponentProps<typeof Checkbox> & {
     isChecked: boolean, 
     disabled?: boolean, 
-    text?: string,
-    onCheckedChange?: (checked: boolean) => void}) {
+    text?: string}) {
     return (
         <Text as="label" size="2">
             <Flex gap="2">
-                <Checkbox defaultChecked={isChecked} disabled={disabled} onCheckedChange={onCheckedChange} {...props} />
+                <Checkbox defaultChecked={isChecked} disabled={disabled} {...props} />
                 {text}
             </Flex>
         </Text>
