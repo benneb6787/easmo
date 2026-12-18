@@ -1,0 +1,581 @@
+# 구현된 API 목록
+
+- 문서 ID: `DOC-06-IMPL`
+- 버전: 0.1
+- 베이스 경로: `/api/v1` (호스트·포트는 `server` 실행 환경)
+- 관련: [api-spec.md](./api-spec.md) (목표 명세), [api-error-codes.md](./api-error-codes.md), web 클라이언트 [web-api-client.md](../04-development/web-api-client.md)
+
+> **이 문서는 실제 `server` 코드와 동기화한다.** 엔드포인트를 추가·변경하면 본 파일에 **같은 PR(작업)** 에서 해당 섹션을 갱신한다. 절차: `.cursor/skills/easmo-api-addition/SKILL.md`.
+
+## 인덱스
+
+| 상태 | 메서드 | 경로 | 설명 |
+|------|--------|------|------|
+| ✅ | POST | `/api/v1/auth/login` | 이메일·비밀번호 로그인 (세션 쿠키 발급) |
+| ✅ | POST | `/api/v1/auth/logout` | 세션 쿠키 만료 |
+| ✅ | GET | `/api/v1/auth/me` | 내 정보·역할·권한·활성 회사 |
+| ✅ | PATCH | `/api/v1/auth/password` | 비밀번호 변경 (세션 필수) |
+| ✅ | GET | `/api/v1/customers` | 회사별 고객 목록 (컬럼·표시값·페이지) |
+| ✅ | GET | `/api/v1/company/list-columns` | 목록용 전체 필드 + 사용 중 컬럼 순서 |
+| ✅ | PUT | `/api/v1/company/list-columns` | 목록 헤더 노출 컬럼 저장 |
+| ✅ | PATCH | `/api/v1/admin/companies/:companyId/policy` | 회사별 목록 컬럼 상한(`maxListColumns`) 설정 |
+
+---
+
+## POST `/api/v1/auth/login`
+
+이메일·비밀번호로 인증 후 **HttpOnly** 세션 쿠키(`easmo_session`)를 설정한다. 세션 토큰에 `userId`·`companyId`·`companyUserId`를 담으며, 활성 회사는 복수 소속 시 **가장 먼저 생성된** `CompanyUser` 1건. 본문은 성공 여부와 쿠키 메타만 반환(프로필은 `GET /auth/me`).
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/auth.routes.ts` |
+| Controller | `server/src/controllers/auth.controller.ts` → `postLogin` |
+| Service | `server/src/services/auth-login.service.ts` |
+| Repository | `server/src/repositories/user-auth.repository.ts` |
+| 세션·쿠키 | `server/src/lib/session-token.ts`, `server/src/lib/password.ts` |
+| Web 클라이언트 | `web/lib/api/auth.ts` → `postLogin` |
+
+### 요청
+
+#### Body (JSON)
+
+| 필드 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `email` | **예**\* | string | 로그인 이메일. 소문자로 정규화(trim + toLowerCase). |
+| `password` | **예** | string | 비밀번호 |
+| `remember` | 아니오 | boolean | `true`이면 쿠키 Max-Age **30일**, 아니면 **24시간** |
+
+\* UI 호환: `email` 대신 `userid` 필드도 수신 가능(동일 의미).
+
+#### 환경 변수 (server)
+
+| 이름 | 설명 |
+|------|------|
+| `SESSION_SECRET` | 세션 토큰 HMAC 비밀키. 미설정 시 개발용 기본값(운영에서는 반드시 설정). |
+| `CORS_ORIGIN` | 자격 증명 포함 CORS 허용 Origin (기본 `http://localhost:3000`). |
+
+#### 예시
+
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo.admin@easmo.kr",
+  "password": "Demo1234!",
+  "remember": false
+}
+```
+
+목업 시드 계정: `server/prisma/mock-crm-company.seed.ts`의 `MOCK_KEYS.userEmail` / `userPasswordPlain`.
+
+### 성공 응답
+
+- HTTP `200`
+- `Set-Cookie: easmo_session=…; HttpOnly; Path=/; SameSite=Lax; Max-Age=…`
+- 본문 `data`:
+
+```json
+{
+  "data": {
+    "ok": true,
+    "session": {
+      "cookieName": "easmo_session",
+      "maxAgeSec": 86400
+    }
+  }
+}
+```
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 400 | `40000009` | 로그인 요청 본문 형식이 올바르지 않습니다. | body·필수 필드 오류 |
+| 401 | `41000001` | 이메일 또는 비밀번호가 올바르지 않습니다. | 사용자 없음·비밀번호 불일치 |
+| 401 | `41000002` | 소속된 회사가 없어 로그인할 수 없습니다. | `CompanyUser` 0건 |
+| 500 | `50000006` | 로그인 처리에 실패했습니다. | DB 등 기타 서버 오류 |
+
+### 비밀번호 검증 (현재)
+
+시드 목업: `passwordHash`가 `$mock$seed-only$` 접두사일 때 평문 접미사와 일치 여부만 검사. bcrypt 등 실제 해시는 추후 `password.ts`에서 확장 예정.
+
+### Web 호출
+
+`fetch` 시 `credentials: "include"` 필수 (`web/lib/api/auth.ts` 참고).
+
+---
+
+## POST `/api/v1/auth/logout`
+
+세션 쿠키 `easmo_session`을 만료한다. 쿠키가 없어도 **200** (멱등).
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/auth.routes.ts` |
+| Controller | `server/src/controllers/auth.controller.ts` → `postLogout` |
+| Web 클라이언트 | `web/lib/api/auth.ts` → `postLogout` |
+
+### 요청
+
+본문 없음. 기존 `Cookie: easmo_session=…` 선택.
+
+### 성공 응답
+
+- HTTP `200`
+- `Set-Cookie`로 쿠키 삭제
+- `data`: `{ "ok": true }`
+
+```json
+{
+  "data": {
+    "ok": true
+  }
+}
+```
+
+### 오류 응답
+
+없음 (항상 성공 처리).
+
+---
+
+## GET `/api/v1/auth/me`
+
+세션 쿠키 기준으로 사용자·활성 회사(세션에 묶인 `companyUserId`)·역할·권한을 반환한다.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/auth.routes.ts` (`sessionContext` 적용) |
+| Controller | `server/src/controllers/auth.controller.ts` → `getMe` |
+| Service | `server/src/services/auth-me.service.ts` |
+| Repository | `server/src/repositories/user-auth.repository.ts` |
+| Web 클라이언트 | `web/lib/api/auth.ts` → `getAuthMe` |
+
+### 요청
+
+- `Cookie: easmo_session=…` **필수** (미들웨어 `sessionContext`)
+
+### 성공 응답
+
+- HTTP `200`
+- `data` — `AppSession`과 동일 개념 (`workspace` = 회사)
+
+```json
+{
+  "data": {
+    "user": {
+      "id": "mock_user_demo_admin",
+      "name": "김데모",
+      "email": "demo.admin@easmo.kr"
+    },
+    "workspace": {
+      "id": "mock_co_easmo_demo",
+      "name": "데모 마케팅 주식회사"
+    },
+    "membership": {
+      "id": "mock_cu_demo_admin",
+      "userId": "mock_user_demo_admin",
+      "workspaceId": "mock_co_easmo_demo",
+      "role": "COMPANY_ADMIN"
+    },
+    "permissions": {
+      "canApproveCampaign": true
+    }
+  }
+}
+```
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 401 | `41000003` | 로그인이 필요합니다. | 쿠키 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조, 소속 없음 |
+| 500 | `50000007` | 내 정보 조회에 실패했습니다. | DB 등 기타 오류 |
+
+---
+
+## PATCH `/api/v1/auth/password`
+
+로그인 세션(`userId`) 기준으로 비밀번호를 변경한다. **새 비밀번호**는 UI(`NewPasswordField`)와 동일 규칙(8자 이상·영문·숫자·특수문자 **4가지 모두**)을 만족해야 하며, **확인** 필드와 일치해야 한다.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/auth.routes.ts` (`sessionContext` 적용) |
+| Controller | `server/src/controllers/auth.controller.ts` → `patchPassword` |
+| Service | `server/src/services/auth-change-password.service.ts` |
+| Repository | `server/src/repositories/user-auth.repository.ts` |
+| 비밀번호 | `server/src/lib/password.ts` |
+| 비밀번호 정책 상수 (web) | `web/lib/password-policy.ts` — `PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`, `SPECIAL_CHAR_PATTERN` |
+
+### 요청
+
+#### Body (JSON)
+
+| 필드 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `currentPassword` | **예** | string | 현재 비밀번호 (1~64자) |
+| `newPassword` | **예** | string | 새 비밀번호 (1~64자, 정책 4종 충족) |
+| `confirmPassword` | **예** | string | 새 비밀번호 확인 (`newPassword`와 동일) |
+
+- `Cookie: easmo_session=…` **필수**
+
+#### 예시
+
+```http
+PATCH /api/v1/auth/password
+Content-Type: application/json
+Cookie: easmo_session=…
+
+{
+  "currentPassword": "Demo1234!",
+  "newPassword": "NewPass9!",
+  "confirmPassword": "NewPass9!"
+}
+```
+
+### 성공 응답
+
+- HTTP `200`
+- `data`: `{ "ok": true }`
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 400 | `40000010` | 비밀번호 변경 요청 본문 형식이 올바르지 않습니다. | body·필수 필드·길이(64 초과) |
+| 400 | `40000011` | 새 비밀번호와 확인 비밀번호가 일치하지 않습니다. | `confirmPassword` 불일치 |
+| 400 | `40000012` | 새 비밀번호는 8자 이상, 영문·숫자·특수문자를 모두 포함해야 합니다. | 강도 4종 중 하나라도 미충족 |
+| 400 | `40000013` | 새 비밀번호는 현재 비밀번호와 달라야 합니다. | 현재와 동일 |
+| 401 | `41000003` | 로그인이 필요합니다. | 쿠키 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조, 사용자 없음 |
+| 401 | `41000005` | 현재 비밀번호가 올바르지 않습니다. | 현재 비밀번호 불일치 |
+| 500 | `50000008` | 비밀번호 변경에 실패했습니다. | DB 등 기타 오류 |
+
+### Web 호출 (참고)
+
+`fetch` 시 `credentials: "include"`, `PATCH`, JSON body. 클라이언트는 제출 전 UI에서 4종 강도·확인 일치를 막고, 서버 오류 코드로도 동일 케이스를 처리한다.
+
+---
+
+## 테넌트·세션 (공통)
+
+- `GET/PUT` 고객·회사 설정 API는 쿼리 `companyId`를 받지 않는다. **`sessionContext`** 가 쿠키에서 복원한 `companyId`만 사용한다.
+- 클라이언트가 보낸 `companyId` 쿼리는 **무시**한다 (api-spec §1.2).
+
+---
+
+## GET `/api/v1/customers`
+
+회사에 속한 고객 목록. `CompanyListColumn`·`CompanyCustomerField` 기준으로 `columns` + DataGrid용 **flat `rows`** 반환.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/customers.routes.ts` |
+| Controller | `server/src/controllers/customer.controller.ts` → `listCustomers` |
+| Service | `server/src/services/customer-list.service.ts` |
+| Repository | `server/src/repositories/customer.repository.ts` |
+| 미들웨어 | `server/src/middleware/session-context.ts` (`sessionContext`) |
+| Web 클라이언트 | `web/lib/api/customer.ts` → `getCustomers` (`ApiResult<CustomersListResult>`, [web-api-client.md](../04-development/web-api-client.md)) |
+
+### 요청
+
+#### Query parameters
+
+| 이름 | 필수 | 타입 | 기본값 | 설명 |
+|------|------|------|--------|------|
+| `pageIndex` | 아니오 | number (정수) | `1` | 1부터 시작하는 페이지 |
+| `pageSize` | 아니오 | number (정수) | `20` | 페이지당 행 수 (최소 1, 최대 100) |
+| `search` | 아니오 | string | — | 이름·이메일·전화·`externalId` 부분 일치 (대소문자 무시: 이름·이메일·externalId) |
+| `status` | 아니오 | enum | `ACTIVE` | `ACTIVE` \| `DELETED`. `ALL`이면 상태 필터 없음 |
+
+#### 예시
+
+```http
+GET /api/v1/customers?pageIndex=1&pageSize=20&search=customer1&status=ACTIVE
+Cookie: easmo_session=…
+```
+
+### 성공 응답
+
+- HTTP `200`
+- 본문: [api-spec.md §3.1](./api-spec.md)과 동일 구조 (`data.columns`, flat `data.rows`)
+
+```json
+{
+  "data": {
+    "columns": [
+      { "fieldKey": "id", "label": "ID", "dataType": "TEXT" },
+      { "fieldKey": "name", "label": "고객명", "dataType": "TEXT" },
+      { "fieldKey": "email", "label": "이메일", "dataType": "TEXT" },
+      { "fieldKey": "newCustomerVisit", "label": "신규고객여부", "dataType": "ENUM" },
+      { "fieldKey": "customerGrade", "label": "고객 등급", "dataType": "ENUM" },
+      { "fieldKey": "region", "label": "지역", "dataType": "ENUM" }
+    ],
+    "rows": [
+      {
+        "id": "mock_cust_000001",
+        "name": "고객 1",
+        "email": "customer1@demo.easmo.kr",
+        "newCustomerVisit": "신규",
+        "customerGrade": "골드",
+        "region": "경기도"
+      }
+    ]
+  },
+  "meta": {
+    "pageIndex": 1,
+    "pageSize": 20,
+    "total": 1000
+  }
+}
+```
+
+> **명세 차이**: [api-spec §1.4](./api-spec.md) 목표는 `page`/`pageSize`·`meta.page` 표기. **현재 구현**은 `pageIndex`·`meta.pageIndex`, 검색 쿼리명은 `search`이다. web 연동 시 구현 문서 기준으로 호출한다.
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 401 | `41000003` | 로그인이 필요합니다. | 세션 쿠키 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조 토큰 |
+| 400 | `40000002` | 회사 컨텍스트가 없습니다. | 컨트롤러 방어 (이중 확인) |
+| 404 | `44000001` | 회사를 찾을 수 없습니다. | 세션 `companyId`에 회사 없음 |
+| 500 | `50000002` | 고객 목록 조회에 실패했습니다. | 기타 서버 오류 |
+
+상세: [api-error-codes.md](./api-error-codes.md)
+
+### 인증·권한 (현재)
+
+- 테넌트: 세션 쿠키 `easmo_session` (`sessionContext`). 쿼리 `companyId` **미사용**.
+- 목표 권한: `MEMBER` \| `COMPANY_ADMIN` ([api-spec §3](./api-spec.md)) — 역할 검증 미구현.
+
+- `columns` 첫 항목은 시스템 컬럼 **`id`** (고객 PK). `rows[].id`와 DataGrid `dataField: "id"`로 매핑.
+- 화면 **총 고객 수(TM)** 는 별도 API 없이 목록 응답 `meta.total` 사용 (현재 검색·`status` 조건 반영).
+
+---
+
+## 신규 엔드포인트 추가 시 (템플릿)
+
+아래 블록을 복사해 **인덱스 표에 행 추가** 후 상세 섹션을 채운다.
+
+```markdown
+## {METHOD} `{경로}`
+
+{한 줄 설명}
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/....ts` |
+| Controller | `server/src/controllers/....ts` |
+| Service | `server/src/services/....ts` |
+| Repository | `server/src/repositories/....ts` |
+
+### 요청
+
+#### Query parameters
+
+| 이름 | 필수 | 타입 | 기본값 | 설명 |
+|------|------|------|--------|------|
+| … | … | … | … | … |
+
+#### Path / Body
+
+(해당 시 기술)
+
+### 성공 응답
+
+- HTTP `…`
+- JSON 예시 또는 api-spec 절 링크
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| … | … | … | … |
+
+### 인증·권한 (현재)
+
+세션 쿠키 필수 (`sessionContext`).
+
+---
+
+## GET `/api/v1/company/list-columns`
+
+회사에 정의된 **모든** `CompanyCustomerField`와, 목록(`CompanyListColumn`)에 올라간 필드의 `listSortOrder`를 함께 반환한다.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/company.routes.ts` |
+| Controller | `server/src/controllers/company.controller.ts` → `getListColumns` |
+| Service | `server/src/services/company-list-column.service.ts` |
+| Repository | `server/src/repositories/company-list-column.repository.ts` |
+| Web 클라이언트 | `web/lib/api/company.ts` → `getCompanyListColumns` |
+| 미들웨어 | `server/src/middleware/session-context.ts` |
+
+### 요청
+
+- `Cookie: easmo_session=…` **필수**
+
+### 성공 응답
+
+- HTTP `200`
+- `data.fixedColumns`: 고정 컬럼 (`id` — PUT 대상 아님)
+- `data.maxListColumns`: 선택 컬럼 상한 (`CompanyPolicy`, 기본 10). 고정 `id` 미포함.
+- `data.fields[]`: `listSortOrder === null` → 미사용, 숫자 → 목록 순서(0부터). 사용 중 필드가 앞에 정렬됨.
+
+```json
+{
+  "data": {
+    "fixedColumns": [{ "fieldKey": "id", "label": "ID", "dataType": "TEXT" }],
+    "maxListColumns": 10,
+    "fields": [
+      {
+        "fieldKey": "name",
+        "label": "고객명",
+        "dataType": "TEXT",
+        "storageKind": "CORE",
+        "segmentable": true,
+        "listSortOrder": 0,
+        "options": null
+      },
+      {
+        "fieldKey": "email",
+        "label": "이메일",
+        "dataType": "TEXT",
+        "storageKind": "CORE",
+        "segmentable": true,
+        "listSortOrder": null,
+        "options": null
+      }
+    ]
+  }
+}
+```
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 401 | `41000003` | 로그인이 필요합니다. | 세션 쿠키 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조 토큰 |
+| 404 | `44000001` | 회사를 찾을 수 없습니다. | 세션 회사 없음 |
+| 500 | `50000003` | 목록 컬럼 조회에 실패했습니다. | 기타 서버 오류 |
+
+---
+
+## PUT `/api/v1/company/list-columns`
+
+고객 목록 그리드 헤더에 노출할 컬럼을 저장한다. **고정 컬럼(`id`)은 본문에 넣지 않는다.**
+
+### Body
+
+| 필드 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `fieldKeys` | **예** | string[] | 노출 순서대로 `fieldKey`. 빈 배열 허용(고정 `id`만 표시). |
+
+#### 예시
+
+```http
+PUT /api/v1/company/list-columns
+Content-Type: application/json
+Cookie: easmo_session=…
+
+{
+  "fieldKeys": ["name", "newCustomerVisit", "appInstalled", "acquisitionSource"]
+}
+```
+
+### 성공 응답
+
+- HTTP `200`
+- `data`: `GET /company/list-columns`와 동일 shape (저장 후 스냅샷)
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 401 | `41000003` | 로그인이 필요합니다. | 세션 쿠키 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조 토큰 |
+| 400 | `40000003` | 목록 컬럼 요청 본문 형식이 올바르지 않습니다. | body/`fieldKeys` 형식 오류 |
+| 400 | `40000004` | 목록 컬럼에 고정 필드를 포함할 수 없습니다. | `id` 포함 |
+| 400 | `40000005` | 정의되지 않은 fieldKey입니다. | `CompanyCustomerField`에 없음 |
+| 400 | `40000006` | fieldKey가 중복되었습니다. | 중복 `fieldKey` |
+| 400 | `40000007` | 목록 컬럼 개수가 허용 상한을 초과했습니다. | `fieldKeys.length > maxListColumns` |
+| 404 | `44000001` | 회사를 찾을 수 없습니다. | 무효 `companyId` |
+| 500 | `50000004` | 목록 컬럼 저장에 실패했습니다. | 기타 서버 오류 |
+
+### 구현 위치
+
+Web: `web/lib/api/company.ts` → `updateCompanyListColumns`
+
+### 인증·권한 (현재)
+
+세션 쿠키 필수. 목표 명세: 변경 `COMPANY_ADMIN` (미구현).
+
+---
+
+## PATCH `/api/v1/admin/companies/:companyId/policy`
+
+회사별 **목록 선택 컬럼 상한**(`CompanyPolicy.maxListColumns`)을 설정한다. 고정 컬럼 `id`는 상한에 포함하지 않는다.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/admin.routes.ts` |
+| Controller | `server/src/controllers/admin.controller.ts` → `patchCompanyPolicy` |
+| Service | `server/src/services/company-policy.service.ts` |
+
+### Path parameters
+
+| 이름 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `companyId` | **예** | string | 대상 회사 |
+
+### Body
+
+| 필드 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `maxListColumns` | **예** | integer | 1~50. 기본값(신규 회사)은 DB default **10**. |
+
+#### 예시
+
+```http
+PATCH /api/v1/admin/companies/mock_co_easmo_demo/policy
+Content-Type: application/json
+
+{ "maxListColumns": 10 }
+```
+
+### 성공 응답
+
+- HTTP `200`
+- `data.maxListColumns`: 저장된 값
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 400 | `40000008` | 회사 정책 요청 본문 형식이 올바르지 않습니다. | body·범위(1~50) 오류 |
+| 404 | `44000001` | 회사를 찾을 수 없습니다. | 무효 `companyId` |
+| 500 | `50000005` | 회사 정책 저장에 실패했습니다. | 기타 서버 오류 |
+
+### 인증·권한 (현재)
+
+미구현. 목표 명세: `SYSTEM_ADMIN` only. `PATCH /api/v1/company/policy`에서는 `maxListColumns` 변경 불가.
