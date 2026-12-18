@@ -27,6 +27,7 @@ import {
   FieldStorageKind,
   Role,
 } from "../src/generated/prisma/client.js";
+import { hashPassword } from "../src/lib/password.js";
 
 /** API·UI 개발 시 참조할 고정 식별자 */
 export const MOCK_KEYS = {
@@ -88,9 +89,6 @@ export const MOCK_KEYS_PARTNER = {
   customerIdPrefix: "mock_pcust",
   customerEmailDomain: "partner.demo.easmo.kr",
 } as const;
-
-/** 인증 미구현 — 평문은 MOCK_KEYS.userPasswordPlain 참고 */
-const MOCK_PASSWORD_HASH = "$mock$seed-only$Demo1234!";
 
 const NEW_CUSTOMER_VISIT_OPTIONS = [
   { code: "New", label: "신규" },
@@ -419,17 +417,19 @@ type MockUserSeed = {
 };
 
 async function upsertMockUserAccount(user: MockUserSeed) {
+  const passwordHash = await hashPassword(MOCK_KEYS.userPasswordPlain);
   await prisma.user.upsert({
     where: { id: user.userId },
     create: {
       id: user.userId,
       email: user.email,
       name: user.name,
-      passwordHash: MOCK_PASSWORD_HASH,
+      passwordHash,
     },
     update: {
       email: user.email,
       name: user.name,
+      passwordHash,
     },
   });
 
