@@ -5,12 +5,8 @@ import {
   ApiErrors50,
 } from "../lib/api-error-codes.js";
 import { verifyPassword } from "../lib/password.js";
-import {
-  SESSION_TTL_MS_DEFAULT,
-  SESSION_TTL_MS_REMEMBER,
-  signSessionToken,
-} from "../lib/session-token.js";
 import { findUserWithMembershipsByEmail } from "../repositories/user-auth.repository.js";
+import { createLoginSession } from "./auth-session.service.js";
 
 export type LoginInput = {
   email: string;
@@ -63,7 +59,10 @@ export async function loginWithCredentials(
     throw new ApiError(ApiErrors50.authLoginFailed);
   }
 
-  if (!user || !verifyPassword(input.password, user.passwordHash)) {
+  if (
+    !user ||
+    !(await verifyPassword(input.password, user.passwordHash))
+  ) {
     throw new ApiError(ApiErrors41.invalidCredentials);
   }
 
@@ -72,20 +71,17 @@ export async function loginWithCredentials(
     throw new ApiError(ApiErrors41.noCompanyMembership);
   }
 
-  const maxAgeMs = input.remember
-    ? SESSION_TTL_MS_REMEMBER
-    : SESSION_TTL_MS_DEFAULT;
-
-  const token = signSessionToken(
-    {
+  try {
+    return await createLoginSession({
       userId: user.id,
       companyId: active.companyId,
       companyUserId: active.id,
-    },
-    maxAgeMs,
-  );
-
-  return { token, maxAgeMs };
+      remember: input.remember === true,
+    });
+  } catch (e) {
+    console.error(e);
+    throw new ApiError(ApiErrors50.authLoginFailed);
+  }
 }
 
 export function toLoginResponseDto(

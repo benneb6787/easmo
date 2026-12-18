@@ -17,7 +17,7 @@ import {
 import Image from "next/image";
 import SidebarNav from "./SidebarNav";
 import ProfileMenu from "./ProfileMenu";
-
+import logoImage from "@/public/logo.png";
 export const iconMap = {
     users: Users,
     funnel: Funnel,
@@ -58,7 +58,7 @@ export default function Sidebar({ menus }: { menus: MenuGroup[] }) : React.React
                 ].join(" ")}
             >
                 <Link href="/home" className="flex items-center gap-2">
-                <Image src="/logo.png" alt="logo" width={26} height={26} />
+                <Image src={logoImage} alt="logo" width={26} height={26} />
                 <div
                     className={[
                         "hidden text-xl font-bold text-primary",

@@ -10,7 +10,20 @@ easmo/
 
 ## web (목표)
 
-`app/(auth)`, `app/(main)`, `app/(admin)`, `components/{ui,layout,constants}`, `lib/api`, `proxy.ts` (세션 쿠키 낙관적 라우팅; 본 검증은 `(main)/layout`·`GET /auth/me`)
+| 경로 | 역할 (요약) |
+|------|-------------|
+| `app/(auth)`, `app/(main)`, `app/(admin)` | App Router 라우트·페이지·`_components` |
+| `components/{ui,layout,constants}` | 공용 UI |
+| `lib/api`, `lib/auth`, `lib/bff` | Express 클라이언트·세션·map / 브라우저→`app/api` BFF ([web-api-client.md](./web-api-client.md)) |
+| `actions/` | 클라이언트 진입 Server Action (기본 mutation; 조회는 예외) |
+| `types/` | 앱 전역 도메인·UI 타입 (API DTO는 `lib/api`) |
+| `utils/` | 도메인 무관 순수 함수 |
+| `hooks/` | React 훅 |
+| `context/` | Context Provider |
+| `config/` | 정적 설정 |
+| `proxy.ts` | 세션 쿠키 낙관적 라우팅; 본 검증은 `(main)/layout`·`GET /auth/me` |
+
+**레이어 배치·판단 기준:** [web-layer-conventions.md](./web-layer-conventions.md)
 
 현재 `components` 목록: [web-components.md](../03-ui/reference/web-components.md)
 

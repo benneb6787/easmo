@@ -2,7 +2,8 @@
 
 import * as RadixToast from "@radix-ui/react-toast";
 import { useCallback, useState } from "react";
-import { ItemOptions, ToastOptions, ToastContext } from "@/types/Toast";
+import type { ItemOptions, ToastOptions } from "@/types/Toast";
+import { ToastContext } from "@/context/ToastContext";
 import ToastItem from "./ToastItem";
 import styles from "./Toast.module.css";
 

@@ -1,31 +1,22 @@
-
 import { WorkspaceRoleLabel } from "@/types/Membership";
-import { PermisionInfo, PermisionLabel } from "@/types/Permision";
-import { getAuthMe } from "@/lib/api/auth";
+import { PermissionInfo, PermissionLabel } from "@/types/Permission";
+import { loadAppProfileFromApi } from "@/lib/auth/app-session";
 import Separator from "@/components/ui/Separator";
 import { CheckIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 
 export default async function ProfileInfo() {
-    const response = await getAuthMe();
-    if(!response.ok) {
+    const profile = await loadAppProfileFromApi();
+    if (!profile) {
         return notFound();
     }
 
-    const data = response.data;
-    const { user, workspace, membership, permissions } = data;
+    const { userInfo, workspaceInfo, membershipInfo, permissions } = profile;
+    const { name, email } = userInfo;
+    const { role } = membershipInfo;
+    const companyName = workspaceInfo.name;
 
-    if(!user || !membership || !workspace || !permissions) {
-        return null;
-    }
-    
-    const { name, email } = user;
-    const { role } = membership;
-    const { companyName } = {
-        companyName: workspace.name,
-    };
-
-    let permissionLength = Object.entries(permissions).filter(([key, value]) => value).length;
+    const permissionLength = Object.entries(permissions).filter(([, value]) => value).length;
     return (
         <div className="flex flex-col gap-4 cursor-default">
             <div className="flex flex-col gap-2">
@@ -67,7 +58,7 @@ export default async function ProfileInfo() {
                                         value && (
                                             <div key={key} className="flex flex-row gap-2 items-center">
                                                 <div className="text-sm font-bold">
-                                                    {PermisionLabel[key as keyof PermisionInfo]}
+                                                    {PermissionLabel[key as keyof PermissionInfo]}
                                                 </div>
                                                 <div className="text-sm">
                                                     <CheckIcon className="w-4 h-4 text-primary" />

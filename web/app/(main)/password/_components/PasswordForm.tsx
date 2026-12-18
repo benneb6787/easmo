@@ -6,7 +6,7 @@ import NewPasswordField from "./NewPasswordField";
 import NewPasswordCheckField from "./NewPasswordCheckField";
 import { useState, useEffect, useRef, useActionState } from "react";
 import { changePassword } from "@/actions/auth/changePassword";
-import { useToast } from "@/types/Toast";
+import { useToast } from "@/context/ToastContext";
 import {
     PASSWORD_MIN_LENGTH,
     PASSWORD_MAX_LENGTH,

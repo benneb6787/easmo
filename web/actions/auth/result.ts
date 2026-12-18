@@ -1,5 +1,5 @@
 /**
- * web 클라이언트 API 호출 결과 (docs/04-development/web-api-client.md)
+ * Server Action UI 결과 (docs/04-development/web-layer-conventions.md §2.4)
  */
 export type ActionResult<TData> =
   | { ok: true; data: TData }

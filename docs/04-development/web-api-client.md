@@ -1,7 +1,9 @@
 # Web API 클라이언트 규격
 
 - 문서 ID: `DOC-WEB-API`
-- 관련: [api-spec.md](../02-design/api-spec.md), [api-error-codes.md](../02-design/api-error-codes.md), [api-implemented.md](../02-design/api-implemented.md)
+- 관련: [api-spec.md](../02-design/api-spec.md), [api-error-codes.md](../02-design/api-error-codes.md), [api-implemented.md](../02-design/api-implemented.md), [web-layer-conventions.md](./web-layer-conventions.md)
+
+본 문서는 **HTTP·`ApiResult` 계층**만 다룬다. 요청 파라미터·응답 DTO 타입은 도메인 `web/lib/api/<domain>.ts`에 둔다. 레이아웃·Context용 앱 모델(`AppSession` 등)과 `actions`/`types` 배치는 [web-layer-conventions.md](./web-layer-conventions.md)를 따른다.
 
 ## 1. 위치
 

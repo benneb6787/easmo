@@ -13,6 +13,7 @@ import {
   findUserPasswordHashById,
   updateUserPasswordHash,
 } from "../repositories/user-auth.repository.js";
+import { revokeAllSessionsForUser } from "./auth-session.service.js";
 
 const PASSWORD_MAX_LENGTH = 64;
 
@@ -92,14 +93,15 @@ export async function changePasswordForUser(
     throw new ApiError(ApiErrors41.sessionInvalid);
   }
 
-  if (!verifyPassword(input.currentPassword, user.passwordHash)) {
+  if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
     throw new ApiError(ApiErrors41.currentPasswordIncorrect);
   }
 
-  const passwordHash = hashPassword(input.newPassword);
+  const passwordHash = await hashPassword(input.newPassword);
 
   try {
     await updateUserPasswordHash(userId, passwordHash);
+    await revokeAllSessionsForUser(userId);
   } catch (e) {
     console.error(e);
     throw new ApiError(ApiErrors50.authChangePasswordFailed);

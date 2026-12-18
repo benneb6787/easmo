@@ -13,6 +13,15 @@ alwaysApply: false
 - API 호출과 UI 로직을 적절히 분리한다.
 - 기존 프로젝트의 구조와 패턴을 우선한다.
 
+## 레이어 배치 (`web/`)
+
+기능 추가·리팩터 전 **`docs/04-development/web-layer-conventions.md`** 를 따른다.
+
+- **조회:** RSC/layout → `lib/api` 직접; 클라이언트 → `lib/bff` + `app/api` Route Handler.
+- **actions:** 기본 mutation·폼·`redirect`; 클라이언트 조회 thin action은 예외(사유 주석).
+- **타입:** API DTO → `lib/api`; 앱/UI 모델 → `types` 또는 colocate; `types/`에 Context·훅 금지.
+- **utils:** 도메인 무관 순수 함수만; 라우트·config 의존은 `lib/`.
+
 ## className 줄바꿈
 
 - `className`: **1–7번( Layout~Typography )은 한 row**, **8번 Interaction·9번 Animation**은 family당 row. 조건 없고 논리 3줄 이하 → `` `…` ``, 그 외 → `{["…"].join(" ")}`. 상세: `.cursor/skills/easmo-classname-format/SKILL.md`

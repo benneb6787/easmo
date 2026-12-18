@@ -1,13 +1,19 @@
-import { getAuthMe } from "@/lib/api/auth";
+import { loadAppSessionFromApi } from "@/lib/auth/app-session";
 import { redirect } from "next/navigation";
-export default async function Home(children: React.ReactNode) {
-  const session = await getAuthMe();
-  if (session.ok) {
-    redirect("/home");
-  } 
-  redirect("/login");
+import { Suspense } from "react";
 
+export default async function Home() {
   return (
-      {children}
+    <Suspense fallback={null}>
+      <MainAuthenticatedShell />
+    </Suspense>
   )
+}
+
+async function MainAuthenticatedShell() : Promise<React.ReactNode> {
+  const session = await loadAppSessionFromApi();
+  if (session) {
+    redirect("/home");
+  }
+  redirect("/login");
 }
