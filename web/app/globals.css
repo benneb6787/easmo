@@ -7,7 +7,6 @@
 
 @theme inline {
   --color-background: var(--background);
-  --color-sub-background: var(--sub-background);
   --color-foreground: var(--foreground);
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
@@ -253,8 +252,7 @@
 :root,
 .radix-themes {
   /* —— 1. 페이지 공통 —— */
-  --background: var(--olive-2);
-  --sub-background: var(--olive-1);
+  --background: var(--olive-1);
   --foreground: var(--olive-12);
   --border: var(--olive-5);
   --radius: 0.425rem;
@@ -358,9 +356,8 @@
 .dark,
 .dark .radix-themes,
 .radix-themes:where(.dark, .dark-theme) {
-  --background: var(--olive-2);
-  --sub-background: var(--olive-1);
-  --foreground: var(--olive-12)
+  --background: var(--olive-1);
+  --foreground: var(--olive-12);
   --border: var(--olive-5);
 
   --input: var(--olive-5);
@@ -387,7 +384,7 @@
   --destructive-foreground: #ffffff;
   --destructive-focus: var(--tomato-9);
 
-  --sidebar: var(--olive-1);
+  --sidebar: var(--olive-2);
   --sidebar-foreground: var(--olive-12);
   --sidebar-primary: var(--green-9);
   --sidebar-primary-foreground: #ffffff;
@@ -450,19 +447,6 @@
 /* Radix Themes 포커스 링 — EASMO outline 토큰과 동일(50%) */
 .radix-themes {
   --focus-8: color-mix(in oklab, var(--primary-focus) 50%, transparent);
-}
-
-/* Pretendard — Radix TextField size-2 세로 optical align (라틴용 padding-bottom 보정 대체) */
-.radix-themes .rt-TextFieldRoot:where(.rt-r-size-2) :where(.rt-TextFieldInput) {
-  padding-bottom: 0;
-  padding-top: 1px;
-}
-
-/* Popover size-1 — DS 패딩 6px (기본 space-3 / 12px 대체)
- * Portal + Theme asChild → .radix-themes 와 .rt-PopoverContent 가 동일 노드 (자손 선택자 X) */
-.radix-themes.rt-PopoverContent:where(.rt-r-size-1) {
-  --popover-content-padding: 6px;
-  border-radius: var(--radius-3);
 }
 
 @layer base {

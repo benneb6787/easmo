@@ -38,14 +38,12 @@ export default function Button({
   variant = "solid",
   intent = "primary",
   size = "default",
-  align = "center",
   asChild = false,
   ...props
 }: React.ComponentProps<"button"> & {
   variant?: ButtonVariant
   intent?: ButtonIntent
-  size?: ButtonSize,
-  align?: "left" | "center" | "right",
+  size?: ButtonSize
   asChild?: boolean
 }) {
 
@@ -57,12 +55,9 @@ export default function Button({
       data-size={size}
       className={[
         buttonClassName({ variant, intent, size }),
-        "cursor-pointer",
-        align === "left" ? "justify-start" : align === "right" ? "justify-end" : "justify-center",
         className,
       ].filter(Boolean).join(" ")}
       {...props}
     />
   )
 }
-

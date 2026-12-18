@@ -15,15 +15,15 @@ export default function MainLayout({
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
     return (
-        <div className="flex h-screen flex-col overflow-hidden">
+        <div className="flex min-h-screen flex-col">
             <MobileSidebar
                 menus={menus}
                 open={mobileNavOpen}
                 onOpenChange={setMobileNavOpen}
             />
-            <div className="flex min-h-0 flex-1 overflow-hidden" inert={mobileNavOpen ? true : undefined}>
+            <div className="flex flex-1" inert={mobileNavOpen ? true : undefined}>
                 <Sidebar menus={menus} />
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden min-w-0 bg-background text-foreground">
+                <div className="flex flex-1 flex-col">
                     {children}
                 </div>
             </div>
