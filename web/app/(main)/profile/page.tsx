@@ -1,7 +1,8 @@
-import Spinner from "@/components/ui/Spinner";
-import ProfileInfo from "./_components/ProfileInfo";
 import { Suspense } from "react";
-export default async function ProfilePage() {
+import ProfileInfo from "./_components/ProfileInfo";
+import ProfileInfoSkeleton from "./_components/ProfileInfoSkeleton";
+
+export default function ProfilePage() {
     return (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden p-4">
             <div
@@ -9,11 +10,11 @@ export default async function ProfilePage() {
                     "flex flex-col gap-2 w-full h-full",
                     "md:w-1/2 md:h-auto mx-auto md:border md:rounded-md md:p-8 md:max-w-[600px]",
                 ].join(" ")}
-            >
-                <Suspense fallback={<Spinner />}>
+            >   
+                <Suspense fallback={<ProfileInfoSkeleton />}>
                     <ProfileInfo />
                 </Suspense>
             </div>
         </div>
     );
-}  
+}

@@ -8,8 +8,10 @@ import {
 import { sendApiError, sendSuccess } from "../lib/api-response.js";
 import {
   clearSessionCookie,
+  readSessionTokenFromRequest,
   setSessionCookie,
 } from "../lib/session-token.js";
+import { revokeSessionByRawToken } from "../services/auth-session.service.js";
 import { getAuthMe } from "../services/auth-me.service.js";
 import {
   changePasswordForUser,
@@ -37,7 +39,15 @@ export async function postLogin(req: Request, res: Response) {
   }
 }
 
-export function postLogout(_req: Request, res: Response) {
+export async function postLogout(req: Request, res: Response) {
+  const token = readSessionTokenFromRequest(req);
+  if (token) {
+    try {
+      await revokeSessionByRawToken(token);
+    } catch (e) {
+      console.error(e);
+    }
+  }
   clearSessionCookie(res);
   sendSuccess(res, { ok: true });
 }

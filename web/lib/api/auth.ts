@@ -1,3 +1,5 @@
+import { cache } from "react";
+import type { WorkspaceRole } from "@/types/Membership";
 import {
   apiFail,
   apiOk,
@@ -35,7 +37,7 @@ export type AuthMeResult = {
     id: string;
     userId: string;
     workspaceId: string;
-    role: "SYSTEM_ADMIN" | "COMPANY_ADMIN" | "MEMBER";
+    role: WorkspaceRole;
   };
   permissions: {
     canApproveCampaign: boolean;
@@ -191,7 +193,7 @@ export async function postLogout(): Promise<PostLogoutResult> {
   }
 }
 
-export async function getAuthMe(): Promise<GetAuthMeResult> {
+export const getAuthMe = cache(async (): Promise<GetAuthMeResult> => {
   try {
     const init = await buildSessionRequestInit({ method: "GET" });
     const response = await fetch(`${apiBase()}/auth/me`, init);
@@ -218,7 +220,7 @@ export async function getAuthMe(): Promise<GetAuthMeResult> {
     console.error(error);
     return apiFail(ClientErrorCode.NETWORK, "내 정보를 불러오지 못했습니다.");
   }
-}
+});
 
 export type ChangePasswordParams = {
     currentPassword: string;

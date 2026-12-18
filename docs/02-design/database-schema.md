@@ -143,6 +143,7 @@ model Company {
   campaigns        Campaign[]
   importJobs       CustomerImportJob[]
   auditLogs        AuditLog[]
+  sessions         Session[]
 }
 
 model User {
@@ -154,6 +155,26 @@ model User {
   updatedAt    DateTime @updatedAt
 
   companies CompanyUser[]
+  sessions  Session[]
+}
+
+model Session {
+  id            String   @id @default(cuid())
+  tokenHash     String   @unique
+  userId        String
+  companyId     String
+  companyUserId String
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyUser CompanyUser @relation(fields: [companyUserId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([companyUserId])
+  @@index([companyId])
+  @@index([expiresAt])
 }
 
 model CompanyUser {
@@ -167,6 +188,7 @@ model CompanyUser {
   company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   permissions UserPermission?
+  sessions    Session[]
 
   @@unique([companyId, userId])
   @@index([companyId])

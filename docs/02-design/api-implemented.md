@@ -24,7 +24,7 @@
 
 ## POST `/api/v1/auth/login`
 
-이메일·비밀번호로 인증 후 **HttpOnly** 세션 쿠키(`easmo_session`)를 설정한다. 세션 토큰에 `userId`·`companyId`·`companyUserId`를 담으며, 활성 회사는 복수 소속 시 **가장 먼저 생성된** `CompanyUser` 1건. 본문은 성공 여부와 쿠키 메타만 반환(프로필은 `GET /auth/me`).
+이메일·비밀번호로 인증 후 **HttpOnly** 세션 쿠키(`easmo_session`)에 **난수 토큰**을 설정하고, PostgreSQL `Session` 테이블에 `SHA-256(token)`·`userId`·`companyId`·`companyUserId`·`expiresAt`을 저장한다. 활성 회사는 복수 소속 시 **가장 먼저 생성된** `CompanyUser` 1건. 본문은 성공 여부와 쿠키 메타만 반환(프로필은 `GET /auth/me`).
 
 ### 구현 위치
 
@@ -32,9 +32,9 @@
 |--------|------|
 | Route | `server/src/routes/api/v1/auth.routes.ts` |
 | Controller | `server/src/controllers/auth.controller.ts` → `postLogin` |
-| Service | `server/src/services/auth-login.service.ts` |
-| Repository | `server/src/repositories/user-auth.repository.ts` |
-| 세션·쿠키 | `server/src/lib/session-token.ts`, `server/src/lib/password.ts` |
+| Service | `server/src/services/auth-login.service.ts`, `server/src/services/auth-session.service.ts` |
+| Repository | `server/src/repositories/user-auth.repository.ts`, `server/src/repositories/session.repository.ts` |
+| 세션·쿠키 | `server/src/lib/session-token.ts`, `server/src/lib/session-token-hash.ts`, `server/src/lib/password.ts` |
 | Web 클라이언트 | `web/lib/api/auth.ts` → `postLogin` |
 
 ### 요청
@@ -53,7 +53,6 @@
 
 | 이름 | 설명 |
 |------|------|
-| `SESSION_SECRET` | 세션 토큰 HMAC 비밀키. 미설정 시 개발용 기본값(운영에서는 반드시 설정). |
 | `CORS_ORIGIN` | 자격 증명 포함 CORS 허용 Origin (기본 `http://localhost:3000`). |
 
 #### 예시
@@ -100,7 +99,8 @@ Content-Type: application/json
 
 ### 비밀번호 검증 (현재)
 
-시드 목업: `passwordHash`가 `$mock$seed-only$` 접두사일 때 평문 접미사와 일치 여부만 검사. bcrypt 등 실제 해시는 추후 `password.ts`에서 확장 예정.
+- 신규·변경·시드: `server/src/lib/password.ts`에서 **bcrypt** (`cost` 12)로 `passwordHash` 저장.
+- 검증: bcrypt 해시면 `bcrypt.compare`, 레거시 `$mock$seed-only$` 접두사 해시는 접미사 평문 일치만 허용(기존 DB 호환). 시드 재실행 시 목업 계정은 bcrypt로 갱신됨.
 
 ### Web 호출
 
@@ -110,7 +110,7 @@ Content-Type: application/json
 
 ## POST `/api/v1/auth/logout`
 
-세션 쿠키 `easmo_session`을 만료한다. 쿠키가 없어도 **200** (멱등).
+세션 쿠키 `easmo_session`을 만료하고, 전달된 토큰에 해당하는 `Session` 행을 삭제한다. 쿠키가 없어도 **200** (멱등).
 
 ### 구현 위치
 
@@ -118,6 +118,7 @@ Content-Type: application/json
 |--------|------|
 | Route | `server/src/routes/api/v1/auth.routes.ts` |
 | Controller | `server/src/controllers/auth.controller.ts` → `postLogout` |
+| Service | `server/src/services/auth-session.service.ts` → `revokeSessionByRawToken` |
 | Web 클라이언트 | `web/lib/api/auth.ts` → `postLogout` |
 
 ### 요청
@@ -197,14 +198,14 @@ Content-Type: application/json
 | HTTP | code | message | 조건 |
 |------|------|---------|------|
 | 401 | `41000003` | 로그인이 필요합니다. | 쿠키 없음 |
-| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조, 소속 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | DB `Session` 없음·만료·소속 불일치 |
 | 500 | `50000007` | 내 정보 조회에 실패했습니다. | DB 등 기타 오류 |
 
 ---
 
 ## PATCH `/api/v1/auth/password`
 
-로그인 세션(`userId`) 기준으로 비밀번호를 변경한다. **새 비밀번호**는 UI(`NewPasswordField`)와 동일 규칙(8자 이상·영문·숫자·특수문자 **4가지 모두**)을 만족해야 하며, **확인** 필드와 일치해야 한다.
+로그인 세션(`userId`) 기준으로 비밀번호를 변경한다. 성공 시 해당 사용자의 **모든 `Session` 행을 삭제**한다(재로그인 필요). **새 비밀번호**는 UI(`NewPasswordField`)와 동일 규칙(8자 이상·영문·숫자·특수문자 **4가지 모두**)을 만족해야 하며, **확인** 필드와 일치해야 한다.
 
 ### 구현 위치
 
@@ -212,7 +213,7 @@ Content-Type: application/json
 |--------|------|
 | Route | `server/src/routes/api/v1/auth.routes.ts` (`sessionContext` 적용) |
 | Controller | `server/src/controllers/auth.controller.ts` → `patchPassword` |
-| Service | `server/src/services/auth-change-password.service.ts` |
+| Service | `server/src/services/auth-change-password.service.ts`, `auth-session.service.ts` (`revokeAllSessionsForUser`) |
 | Repository | `server/src/repositories/user-auth.repository.ts` |
 | 비밀번호 | `server/src/lib/password.ts` |
 | 비밀번호 정책 상수 (web) | `web/lib/password-policy.ts` — `PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`, `SPECIAL_CHAR_PATTERN` |
