@@ -3,7 +3,7 @@
 import { InfoIcon, CheckCircle2Icon, AlertTriangleIcon, AlertCircleIcon } from "lucide-react";
 import * as RadixToast from "@radix-ui/react-toast";
 import styles from "./Toast.module.css";
-import { ToastType, ToastOptions } from "@/types/Toast";
+import type { ToastType, ToastOptions } from "@/types/Toast";
 
 
 type ToastItemProps = ToastOptions & {
