@@ -21,7 +21,7 @@
 | 순서 | 메뉴 | 조건 |
 |------|------|------|
 | 1 | 고객 관리 | 항상 |
-| 2 | 세그먼트 관리 | 항상 |
+| 2 | 고객군 관리 | 항상 |
 | 3 | 캠페인 관리 | 항상 |
 | 4 | 캠페인 승인 | `CAN_APPROVE_CAMPAIGN` |
 | — | 구분선 | |
@@ -38,7 +38,7 @@
 
 ### 2.3 회사 관리자 + 일반 사용자
 
-순서: 고객 관리 → 세그먼트 → 캠페인 → 캠페인 승인(권한 시) → 계정 및 권한 → 구분선 → 인사이트 → 회사 운영.
+순서: 고객 관리 → 고객군 → 캠페인 → 캠페인 승인(권한 시) → 계정 및 권한 → 구분선 → 인사이트 → 회사 운영.
 
 ### 2.4 시스템 관리자 (`SYSTEM_ADMIN`)
 
@@ -63,7 +63,7 @@
 | | 고객 등록 | CRM-03 | `/app/customers/new` |
 | | 고객 수정 | CRM-04 | `/app/customers/[customerId]/edit` |
 | | 데이터 가져오기·결과 | CRM-05 | `/app/customers/import`, `/app/customers/import/[jobId]` |
-| 세그먼트 | 목록 | SEG-01 | `/app/segments` |
+| 고객군 | 목록 | SEG-01 | `/app/segments` |
 | | 생성 | SEG-02 | `/app/segments/new` |
 | | 상세 | SEG-03 | `/app/segments/[segmentId]` |
 | | 수정 | SEG-04 | `/app/segments/[segmentId]/edit` |
@@ -114,7 +114,7 @@ PROJECT_SPEC §4.5 상위 메뉴·내부 화면과 UI-ID 대응. 상세 Wirefram
 | | 고객 등록 | CRM-03 |
 | | 고객 수정 | CRM-04 |
 | | 데이터 가져오기·결과 | CRM-05 |
-| 세그먼트 관리 | 목록 / 생성 / 상세 / 수정 | SEG-01 ~ SEG-04 |
+| 고객군 관리 | 목록 / 생성 / 상세 / 수정 | SEG-01 ~ SEG-04 |
 | 캠페인 관리 | 목록 / 등록 / 상세 / 수정 / 실행 결과 | CAM-01 ~ CAM-05 |
 | 캠페인 승인 | 대기 목록 / 승인 상세(승인·반려) | APR-01, APR-02 |
 | 계정 및 권한 관리 | 계정 목록 / 상세 / 등록 / 수정 | ADM-01, ADM-02, ADM-03, ADM-08 |
@@ -130,7 +130,7 @@ PROJECT_SPEC §4.5 상위 메뉴·내부 화면과 UI-ID 대응. 상세 Wirefram
 - 목록 → 행 클릭 → 상세.
 - 상세/목록의 「등록」「수정」「가져오기」「결과」는 동일 메뉴 트리 내 push.
 - 캠페인 승인 메뉴 배지: 현재 사용자가 처리 가능한 `PENDING` 건수 (SPEC §8.6).
-- 세그먼트 상세·목록에서 「이 세그먼트로 캠페인 만들기」→ `/app/campaigns/new?segmentId=`.
+- 고객군 상세·목록에서 「이 고객군으로 캠페인 만들기」→ `/app/campaigns/new?segmentId=`.
 
 ## 6. 화면 계층 다이어그램
 
@@ -142,7 +142,7 @@ flowchart TB
     Content[PageContent]
   end
   Sidebar --> Customers[고객관리]
-  Sidebar --> Segments[세그먼트]
+  Sidebar --> Segments[고객군]
   Sidebar --> Campaigns[캠페인]
   Sidebar --> Approvals[캠페인승인]
   Sidebar --> Accounts[계정및권한]

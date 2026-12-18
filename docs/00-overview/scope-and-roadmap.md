@@ -4,7 +4,7 @@
 
 ## MVP (2~3개월)
 
-고객 CRUD·가져오기, 수신 동의, 세그먼트·추출 고객군, 캠페인·승인, 대상 스냅샷, Mock 이벤트·성과, 인사이트·회사 운영 대시보드, 계정·시스템 관리, 감사 — [requirements.md](../01-planning/requirements.md) §2.1.
+고객 CRUD·가져오기, 수신 동의, 정적 고객군, 캠페인·승인, 대상 스냅샷, Mock 이벤트·성과, 인사이트·회사 운영 대시보드, 계정·시스템 관리, 감사 — [requirements.md](../01-planning/requirements.md) §2.1.
 
 ## MVP 제외
 

@@ -31,7 +31,7 @@
 | 기능 | 아이콘 예시 |
 |---|---|
 | 고객 관리 | users |
-| 세그먼트 관리 | users-round |
+| 고객군 관리 | users-round |
 | 캠페인 관리 | send |
 | 캠페인 승인 | clipboard-check |
 | Dashboard | layout-dashboard |
