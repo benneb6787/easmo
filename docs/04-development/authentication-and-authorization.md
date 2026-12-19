@@ -75,7 +75,7 @@
 - [x] Prisma `Session` + migration
 - [x] `session.repository` / `auth-session.service` (login·logout·resolve)
 - [x] `sessionContext` DB 조회
-- [x] 웹: `/me` 실패 시 `41000003`·`41000004`에서 쿠키 삭제
+- [x] 웹: `/me` 실패 시 `41000003`·`41000004`에서 로그인(`?clearSession=1`) → `clearSessionCookie` Server Action으로 쿠키 삭제
 - [x] 비밀번호 변경 시 `revokeAllSessionsForUser`
 - [ ] 멤버 삭제 API 연동 시 `revokeSessionsForCompanyUser`
 

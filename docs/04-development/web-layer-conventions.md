@@ -26,11 +26,11 @@ Server Component(RSC), layout, route handler, Server Action **내부**에서 호
 | `lib/api/session-fetch.ts` | Next `cookies()`로 Express 요청에 세션 쿠키 전달 (**서버 전용**) |
 | `lib/auth/session.ts` | `easmo_session` set/delete, `Set-Cookie` 파싱 |
 | `lib/auth/app-session.ts` | `getAuthMe` + `mapAuthMeToAppSession`, `loadAppSessionFromApi` |
-| `lib/bff/` | 브라우저에서 `fetch("/api/...")` — Route Handler BFF 클라이언트 (**서버 `lib/api` 함수 import 금지**) |
+| `lib/bff/` (선택) | 동일 `fetch("/api/...")`를 **여러 클라이언트**에서 쓸 때만 추출 |
 
 ### 1.3 EASMO: `lib/api`는 클라이언트에서 직접 import하지 않음
 
-`buildSessionRequestInit`이 `next/headers`의 `cookies()`를 사용한다. 따라서 `web/lib/api/*` **함수**는 **브라우저 번들에서 직접 호출할 수 없다**. 클라이언트 조회는 `lib/bff/*` + `app/api/*/route.ts` (§2.3).
+`buildSessionRequestInit`이 `next/headers`의 `cookies()`를 사용한다. 따라서 `web/lib/api/*` **함수**는 **브라우저 번들에서 직접 호출할 수 없다**. 클라이언트 조회는 `app/api/*/route.ts` + **컴포넌트 안 `fetch("/api/...")`** (§2.3). 별도 `client.ts` / `lib/bff`는 필수 아님.
 
 ### 1.4 인증 관련 파일 (역할 분리)
 
@@ -38,7 +38,8 @@ Server Component(RSC), layout, route handler, Server Action **내부**에서 호
 |------|-----------|
 | `lib/api/auth.ts` | Express HTTP(login/logout/me/changePassword), DTO·파싱. 로그인 성공 시 `createSession` 호출은 허용된 경계 예외 |
 | `lib/auth/session.ts` | Next 쿠키 저장소만. API 호출 없음 |
-| `lib/auth/app-session.ts` | 앱 세션 로드·API→UI map. 쿠키 set/delete 없음 |
+| `lib/auth/app-session.ts` | 앱 세션 로드·API→UI map. 쿠키 set/delete 없음 (`clearSessionCookie` 필요 시 `loginRedirectPath`) |
+| `actions/auth/clearSession.ts` | 무효 세션 쿠키 삭제 (`clearSessionCookie`, `clearSessionCookieForAuthError`) |
 | `types/AppSession.ts` | Context·레이아웃 UI용 타입 (로직·fetch 없음) |
 
 파일을 하나로 합치지 않는다. 분산 체감은 **호출 진입점 통일·map 일관성**으로 줄인다 (§5 부채).
@@ -65,7 +66,7 @@ Server Component(RSC), layout, route handler, Server Action **내부**에서 호
 
 ### 2.3 조회용 Server Action (예외)
 
-클라이언트 조회는 **Next Route Handler**(`app/api/...` GET)에서 `lib/api`를 호출하고, 브라우저는 **`lib/bff/*`** 로 `fetch("/api/...")` 하는 패턴을 기본으로 한다. 예: `GET /api/customers` → `getCustomers`, `lib/bff/customers.ts` → `fetchCustomersList`.
+클라이언트 조회는 **Next Route Handler**(`app/api/...` GET)에서 `lib/api`를 호출하고, 브라우저는 **같은 URL로 `fetch`** 한다. 예: `route.ts` → `getCustomers`, `CustomerList` → `fetch("/api/customers?...")`. 호출이 한 곳이면 헬퍼 파일 없이 컴포넌트에 두고, 재사용이 생기면 `lib/bff` 등으로 추출.
 
 **thin Server Action 조회**는 레거시·예외만 허용:
 
@@ -143,7 +144,7 @@ Action은 가능하면 `lib`의 `ApiResult`를 받아 `ActionResult`로만 변�
 2. ~~`getAuthMe` `cache()`, 프로필 `loadAppProfileFromApi` / `AppProfile`~~ (완료)
 3. ~~`UserInfo` / `WorkspaceInfo` — `AppSession.ts` 인라인~~ (완료)
 4. ~~`WorkspaceRole` — `lib/api/auth.ts`가 `types/Membership` 사용~~ (완료)
-5. ~~`CustomerList` — Route Handler `GET /api/customers` + `lib/bff/customers`~~ (완료)
+5. ~~`CustomerList` — Route Handler `GET /api/customers` + 컴포넌트 `fetch`~~ (완료)
 6. ~~`utils/route.ts` — `lib/navigation/breadcrumb.ts`로 이동~~ (완료)
 7. ~~`Permision` → `Permission` 리네임~~ (완료)
 
@@ -163,5 +164,5 @@ Action은 가능하면 `lib`의 `ApiResult`를 받아 `ActionResult`로만 변�
 
 - RSC 조회: `web/app/(main)/layout.tsx` → `loadAppSessionFromApi`
 - Mutation action: `web/actions/auth/login.ts`, `changePassword.ts`, `logout.ts`
-- 클라이언트 조회 BFF: `web/app/api/customers/route.ts`, `web/lib/bff/customers.ts`
+- 클라이언트 조회 BFF: `web/app/api/customers/route.ts`, `CustomerList` → `fetch("/api/customers")`
 - API 클라이언트: [web-api-client.md](./web-api-client.md)

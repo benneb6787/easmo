@@ -1,8 +1,15 @@
 import { getAuthMe, type AuthMeResult } from "@/lib/api/auth";
-import { deleteSession } from "@/lib/auth/session";
 import { shouldClearSessionCookie } from "@/lib/auth/session-auth-errors";
 import type { AppSession } from "@/types/AppSession";
 import type { PermissionInfo } from "@/types/Permission";
+
+export type AppSessionLoadResult =
+  | { session: AppSession; clearSessionCookie?: false }
+  | { session: null; clearSessionCookie: boolean };
+
+export type AppProfileLoadResult =
+  | { profile: AppProfile; clearSessionCookie?: false }
+  | { profile: null; clearSessionCookie: boolean };
 
 export type AppProfile = AppSession & {
     permissions: PermissionInfo;
@@ -35,25 +42,22 @@ export function mapAuthMeToAppProfile(data: AuthMeResult): AppProfile {
   };
 }
 
-async function handleAuthMeFailure(errorCode: string): Promise<null> {
-  if (shouldClearSessionCookie(errorCode)) {
-    await deleteSession();
-  }
-  return null;
+function authMeFailureMeta(errorCode: string): { clearSessionCookie: boolean } {
+  return { clearSessionCookie: shouldClearSessionCookie(errorCode) };
 }
 
-export async function loadAppSessionFromApi(): Promise<AppSession | null> {
+export async function loadAppSessionFromApi(): Promise<AppSessionLoadResult> {
   const result = await getAuthMe();
   if (!result.ok) {
-    return handleAuthMeFailure(result.errorCode);
+    return { session: null, ...authMeFailureMeta(result.errorCode) };
   }
-  return mapAuthMeToAppSession(result.data);
+  return { session: mapAuthMeToAppSession(result.data) };
 }
 
-export async function loadAppProfileFromApi(): Promise<AppProfile | null> {
+export async function loadAppProfileFromApi(): Promise<AppProfileLoadResult> {
   const result = await getAuthMe();
   if (!result.ok) {
-    return handleAuthMeFailure(result.errorCode);
+    return { profile: null, ...authMeFailureMeta(result.errorCode) };
   }
-  return mapAuthMeToAppProfile(result.data);
+  return { profile: mapAuthMeToAppProfile(result.data) };
 }

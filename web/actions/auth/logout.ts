@@ -1,10 +1,10 @@
 "use server";
 import { postLogout } from "@/lib/api/auth";
-import { deleteSession } from "@/lib/auth/session";
+import { clearSessionCookie } from "@/actions/auth/clearSession";
 import { redirect } from "next/navigation";
 
 export async function logout() {
     await postLogout();
-    await deleteSession();
+    await clearSessionCookie();
     redirect("/login");
 }
