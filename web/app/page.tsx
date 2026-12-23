@@ -1,4 +1,5 @@
 import { loadAppSessionFromApi } from "@/lib/auth/app-session";
+import { loginRedirectPath } from "@/lib/auth/login-redirect";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -11,9 +12,9 @@ export default async function Home() {
 }
 
 async function MainAuthenticatedShell() : Promise<React.ReactNode> {
-  const session = await loadAppSessionFromApi();
+  const { session, clearSessionCookie } = await loadAppSessionFromApi();
   if (session) {
     redirect("/home");
   }
-  redirect("/login");
+  redirect(loginRedirectPath(clearSessionCookie ?? false));
 }
