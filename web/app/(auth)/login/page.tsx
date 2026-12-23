@@ -1,10 +1,16 @@
 import LoginForm from "./_components/LoginForm";
+import ClearSessionOnLogin from "./_components/ClearSessionOnLogin";
 import Image from "next/image";
 import logoImage from "@/public/logo.png";
 import loginMainImage from "@/public/loginMain.png";
+import { Suspense } from "react";
+
 export default async function LoginPage() {
     return (
         <div className="flex flex-row items-center justify-center w-full h-screen">
+            <Suspense fallback={null}>
+                <ClearSessionOnLogin />
+            </Suspense>
             <div className={[
                 "relative flex flex-col items-center justify-center w-full h-full bg-background p-10",
                 "md:w-1/2 "

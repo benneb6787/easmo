@@ -17,17 +17,14 @@ export async function listCustomers(req: Request, res: Response) {
     return;
   }
 
-  const { pageIndex, pageSize, search, status } = parseCustomerListQuery(
+  const listQuery = parseCustomerListQuery(
     req.query as Record<string, unknown>,
   );
 
   try {
     const result = await listCompanyCustomers({
       companyId,
-      pageIndex,
-      pageSize,
-      ...(search !== undefined ? { search } : {}),
-      ...(status !== undefined ? { status } : {}),
+      ...listQuery,
     });
 
     const { columns, rows, meta } = result;

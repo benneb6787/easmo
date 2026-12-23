@@ -11,16 +11,13 @@ type TextBoxProps = React.ComponentProps<typeof TextField.Root> & {
     invalid?: boolean;
 };
 
-const TextBox = forwardRef<HTMLInputElement, TextBoxProps>(function TextBox(
-    {
+const TextBox = forwardRef<HTMLInputElement, TextBoxProps>(function TextBox({
         placeholder = "값을 입력하세요",
         type = "text",
         required = false,
         invalid = false,
         ...props
-    },
-    ref,
-) {
+}, ref) {
     const isSearch = type === "search";
 
     return (

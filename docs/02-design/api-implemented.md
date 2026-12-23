@@ -68,7 +68,7 @@ Content-Type: application/json
 }
 ```
 
-목업 시드 계정: `server/prisma/mock-crm-company.seed.ts`의 `MOCK_KEYS.userEmail` / `userPasswordPlain`.
+목업 시드 계정: `server/prisma/mock-crm-company.seed.ts` — `demo.admin@easmo.kr` · `demo.member@easmo.kr` · `demo.admin@partner.kr` · `demo.member@partner.kr` / `userPasswordPlain` (`Demo1234!`).
 
 ### 성공 응답
 
@@ -288,7 +288,8 @@ Cookie: easmo_session=…
 | Service | `server/src/services/customer-list.service.ts` |
 | Repository | `server/src/repositories/customer.repository.ts` |
 | 미들웨어 | `server/src/middleware/session-context.ts` (`sessionContext`) |
-| Web 클라이언트 | `web/lib/api/customer.ts` → `getCustomers` (`ApiResult<CustomersListResult>`, [web-api-client.md](../04-development/web-api-client.md)) |
+| Web API 클라이언트 | `web/lib/api/customer.ts` → `getCustomers` (`ApiResult<CustomersListResult>`, 쿼리 `CustomerListQuery`는 `web/types/Customer.ts`) |
+| Web map·UI | `web/lib/map/customers-list.ts` → `mapCustomerList` → `CustomersList`. RSC·`web/app/api/customers/route.ts`에서 map 후 클라이언트 `fetch`는 앱 모델 ([web-api-client.md](../04-development/web-api-client.md)) |
 
 ### 요청
 
@@ -298,13 +299,16 @@ Cookie: easmo_session=…
 |------|------|------|--------|------|
 | `pageIndex` | 아니오 | number (정수) | `1` | 1부터 시작하는 페이지 |
 | `pageSize` | 아니오 | number (정수) | `20` | 페이지당 행 수 (최소 1, 최대 100) |
-| `search` | 아니오 | string | — | 이름·이메일·전화·`externalId` 부분 일치 (대소문자 무시: 이름·이메일·externalId) |
+| `search` | 아니오 | string | — | `externalId` 부분 일치; 목록 선택 컬럼에 `name`이 있으면 `name`도 부분 일치 (대소문자 무시) |
 | `status` | 아니오 | enum | `ACTIVE` | `ACTIVE` \| `DELETED`. `ALL`이면 상태 필터 없음 |
+| `sortField` | 아니오 | string | — | 응답 `columns[].fieldKey` 중 하나. 생략 시 `createdAt` 내림차순 |
+| `sortOrder` | 아니오 | enum | `asc` (`sortField` 있을 때) | `asc` \| `desc`. `sortField`만 있으면 `asc` |
+| `filter` | 아니오 | string (반복) | — | `fieldKey:code1,code2` 형식. **ENUM** 컬럼만. 여러 `filter`는 **AND**. 동일 `fieldKey` 중복 시 400 |
 
 #### 예시
 
 ```http
-GET /api/v1/customers?pageIndex=1&pageSize=20&search=customer1&status=ACTIVE
+GET /api/v1/customers?pageIndex=1&pageSize=20&search=EASM&sortField=name&sortOrder=asc&filter=customerGrade:GOLD,PLATINUM
 Cookie: easmo_session=…
 ```
 
@@ -338,7 +342,8 @@ Cookie: easmo_session=…
   "meta": {
     "pageIndex": 1,
     "pageSize": 20,
-    "total": 1000
+    "total": 1000,
+    "hasNextPage": true
   }
 }
 ```
@@ -352,6 +357,9 @@ Cookie: easmo_session=…
 | 401 | `41000003` | 로그인이 필요합니다. | 세션 쿠키 없음 |
 | 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조 토큰 |
 | 400 | `40000002` | 회사 컨텍스트가 없습니다. | 컨트롤러 방어 (이중 확인) |
+| 400 | `40000014` | 고객 목록 정렬 파라미터가 올바르지 않습니다. | 목록에 없는 `sortField`, `sortOrder`만 지정 등 |
+| 400 | `40000015` | 고객 목록 필터 파라미터가 올바르지 않습니다. | 형식 오류, 비 ENUM 필드, 알 수 없는 code 등 |
+| 400 | `40000016` | 동일 fieldKey에 대한 filter가 중복되었습니다. | 동일 `filter` fieldKey 반복 |
 | 404 | `44000001` | 회사를 찾을 수 없습니다. | 세션 `companyId`에 회사 없음 |
 | 500 | `50000002` | 고객 목록 조회에 실패했습니다. | 기타 서버 오류 |
 
@@ -363,7 +371,7 @@ Cookie: easmo_session=…
 - 목표 권한: `MEMBER` \| `COMPANY_ADMIN` ([api-spec §3](./api-spec.md)) — 역할 검증 미구현.
 
 - `columns` 첫 항목은 시스템 컬럼 **`id`** (고객 PK). `rows[].id`와 DataGrid `dataField: "id"`로 매핑.
-- 화면 **총 고객 수(TM)** 는 별도 API 없이 목록 응답 `meta.total` 사용 (현재 검색·`status` 조건 반영).
+- 화면 **총 고객 수**는 `meta.total` (검색·필터·`status` 조건 반영). 무한 스크롤은 `meta.hasNextPage`. Web BFF `/api/customers` → `data.totalCount` + `data.hasNextPage`.
 
 ---
 
@@ -426,7 +434,7 @@ Cookie: easmo_session=…
 | Controller | `server/src/controllers/company.controller.ts` → `getListColumns` |
 | Service | `server/src/services/company-list-column.service.ts` |
 | Repository | `server/src/repositories/company-list-column.repository.ts` |
-| Web 클라이언트 | `web/lib/api/company.ts` → `getCompanyListColumns` |
+| Web API 클라이언트 | `web/lib/api/company.ts` → `getCompanyListColumns`, `updateCompanyListColumns` (응답 DTO 타입은 파일 내부; UI map·`types`는 후속) |
 | 미들웨어 | `server/src/middleware/session-context.ts` |
 
 ### 요청
@@ -436,14 +444,13 @@ Cookie: easmo_session=…
 ### 성공 응답
 
 - HTTP `200`
-- `data.fixedColumns`: 고정 컬럼 (`id` — PUT 대상 아님)
-- `data.maxListColumns`: 선택 컬럼 상한 (`CompanyPolicy`, 기본 10). 고정 `id` 미포함.
-- `data.fields[]`: `listSortOrder === null` → 미사용, 숫자 → 목록 순서(0부터). 사용 중 필드가 앞에 정렬됨.
+- `data.maxListColumns`: 선택 컬럼 상한 (`CompanyPolicy`, 기본 10). 식별자 고정 열(`customerIdentifierField`)은 상한에 포함하지 않음.
+- `data.fields[]`: `listSortOrder === null` → 미사용, 숫자 → `CompanyListColumn` 순서(0부터). 사용 중 필드가 앞에 정렬됨.
+- 식별자 고정 열은 **이 API에 없음**. 그리드 첫 열은 `GET /api/v1/customers`의 `columns[]`(`fixed: true`) 참고.
 
 ```json
 {
   "data": {
-    "fixedColumns": [{ "fieldKey": "id", "label": "ID", "dataType": "TEXT" }],
     "maxListColumns": 10,
     "fields": [
       {
@@ -482,13 +489,13 @@ Cookie: easmo_session=…
 
 ## PUT `/api/v1/company/list-columns`
 
-고객 목록 그리드 헤더에 노출할 컬럼을 저장한다. **고정 컬럼(`id`)은 본문에 넣지 않는다.**
+고객 목록 그리드의 **선택 컬럼**(`CompanyListColumn`)을 저장한다. 식별자 고정 열은 정책·`GET /customers`가 담당하며 본 API 범위가 아니다. 시스템 예약 `fieldKey`(예: `id`)는 본문에 넣을 수 없다.
 
 ### Body
 
 | 필드 | 필수 | 타입 | 설명 |
 |------|------|------|------|
-| `fieldKeys` | **예** | string[] | 노출 순서대로 `fieldKey`. 빈 배열 허용(고정 `id`만 표시). |
+| `fieldKeys` | **예** | string[] | 선택 컬럼 노출 순서대로 `fieldKey`. 빈 배열 허용(식별자 열만 표시). |
 
 #### 예시
 
@@ -533,7 +540,7 @@ Web: `web/lib/api/company.ts` → `updateCompanyListColumns`
 
 ## PATCH `/api/v1/admin/companies/:companyId/policy`
 
-회사별 **목록 선택 컬럼 상한**(`CompanyPolicy.maxListColumns`)을 설정한다. 고정 컬럼 `id`는 상한에 포함하지 않는다.
+회사별 **목록 선택 컬럼 상한**(`CompanyPolicy.maxListColumns`)을 설정한다. 식별자 고정 열(`customerIdentifierField`)은 상한에 포함하지 않는다.
 
 ### 구현 위치
 

@@ -91,11 +91,12 @@
 
 `GET` / `PUT` 성공 시 `data`:
 
-- `fixedColumns[]`: 목록에 항상 표시되며 `CompanyListColumn`에 저장하지 않는 컬럼 (MVP: `id`).
-- `maxListColumns`: `CompanyPolicy.maxListColumns`. 선택 컬럼(`CompanyListColumn`) 최대 개수. **고정 `id`는 상한에 포함하지 않음.** 기본 **10**. 회사 관리자는 조회만 하며, 변경은 **시스템 관리자** (`PATCH /api/v1/admin/companies/:companyId/policy`).
-- `fields[]`: `CompanyCustomerField` 전체. `listSortOrder`가 `null`이면 목록 미사용, 숫자면 `sortOrder`(0부터).
+- `maxListColumns`: `CompanyPolicy.maxListColumns`. `CompanyListColumn`에 저장되는 **선택 컬럼** 최대 개수. 그리드 **식별자 고정 열**(`CompanyPolicy.customerIdentifierField`)은 이 상한에 포함하지 않음. 기본 **10**. 회사 관리자는 조회만 하며, 변경은 **시스템 관리자** (`PATCH /api/v1/admin/companies/:companyId/policy`).
+- `fields[]`: `CompanyCustomerField` 전체. `listSortOrder`가 `null`이면 목록 미사용, 숫자면 `CompanyListColumn.sortOrder`(0부터, **선택 컬럼만**). 사용 중 필드가 앞에 정렬됨.
 
-`PUT` body: `{ "fieldKeys": ["name", "…"] }` — 배열 순서가 목록 순서. `id`·미정의 `fieldKey`·중복 불가. `fieldKeys.length`는 `maxListColumns` 이하여야 함.
+그리드에 항상 맨 앞에 두는 **식별자 열**은 이 API에 내려주지 않는다. 실제 목록 렌더는 `GET /api/v1/customers`의 `columns[]`(`fixed: true` 한 컬럼)와 `rows`를 사용한다 (§3.2).
+
+`PUT` body: `{ "fieldKeys": ["name", "…"] }` — 배열 순서가 선택 컬럼 순서. 시스템 예약 `fieldKey`(예: `id`)·미정의 `fieldKey`·중복 불가. `fieldKeys.length`는 `maxListColumns` 이하여야 함. 빈 배열이면 선택 컬럼 없음(식별자 열만 표시).
 
 ### 3.2 고객 목록 응답 (표시값)
 

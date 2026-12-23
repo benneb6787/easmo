@@ -22,7 +22,7 @@ export default function Dialog({
     maxWidth?: string,
     onConfirm: () => void,
     onCancel?: () => void,
-    open: boolean,
+    open?: boolean,
     children?: React.ReactNode
 }) {
     return (

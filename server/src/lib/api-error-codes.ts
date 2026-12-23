@@ -78,6 +78,21 @@ export const ApiErrors40 = {
     message: "새 비밀번호는 현재 비밀번호와 달라야 합니다.",
     httpStatus: 400,
   },
+  invalidCustomerListSort: {
+    code: "40000014",
+    message: "고객 목록 정렬 파라미터가 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  invalidCustomerListFilter: {
+    code: "40000015",
+    message: "고객 목록 필터 파라미터가 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  duplicateCustomerListFilterField: {
+    code: "40000016",
+    message: "동일 fieldKey에 대한 filter가 중복되었습니다.",
+    httpStatus: 400,
+  },
 } as const satisfies Record<string, ApiErrorDefinition>;
 
 /** 인증 — prefix `41` */

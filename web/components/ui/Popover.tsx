@@ -14,7 +14,7 @@ export default function Popover({
     height,
     tooltip,
     children,
-    open: openProp,
+    open,
     defaultOpen,
     onOpenChange,
     ...props
@@ -26,16 +26,16 @@ export default function Popover({
     children: React.ReactNode;
 }) {
     const [internalOpen, setInternalOpen] = React.useState(defaultOpen ?? false);
-    const popoverOpen = openProp ?? internalOpen;
+    const popoverOpen = open ?? internalOpen;
 
     const handlePopoverOpenChange = React.useCallback(
         (next: boolean) => {
-            if (openProp === undefined) {
+            if (open === undefined) {
                 setInternalOpen(next);
             }
             onOpenChange?.(next);
         },
-        [openProp, onOpenChange],
+        [open, onOpenChange],
     );
 
     const trigger = (
@@ -44,7 +44,7 @@ export default function Popover({
 
     return (
         <PopoverPrimitive.Root
-            open={openProp}
+            open={open}
             defaultOpen={defaultOpen}
             onOpenChange={tooltip ? handlePopoverOpenChange : onOpenChange}
             {...props}

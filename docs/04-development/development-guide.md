@@ -107,7 +107,7 @@ web/app/
   (admin)/companies/...
 ```
 
-- `lib/api/`: fetch 래퍼, `ApiResult` 규격 — [web-api-client.md](./web-api-client.md)
+- `lib/api/`: Express fetch·parse·DTO, `lib/map/`: DTO→앱 모델, `ApiResult` 규격 — [web-api-client.md](./web-api-client.md), [web-layer-conventions.md](./web-layer-conventions.md)
 - 역할별 메뉴 구성은 [information-architecture.md](../01-planning/information-architecture.md)
 
 ## 6. 데이터베이스

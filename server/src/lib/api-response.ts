@@ -5,6 +5,7 @@ export type ListMeta = {
   pageIndex: number;
   pageSize: number;
   total: number;
+  hasNextPage: boolean;
 };
 
 export function sendSuccess<T>(

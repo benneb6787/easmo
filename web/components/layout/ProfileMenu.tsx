@@ -158,7 +158,10 @@ function ProfileMenuContent({ session }: { session: AppSession }) {
                             </Link>
                             <div className="my-2 h-px bg-border" />
                             <form
-                                action={logout}
+                                action={async () => {
+                                    await logout();
+                                    setIsOpen(false);
+                                }}
                                 onSubmit={() => { setIsOpen(false); }}
                             >
                                 <button
