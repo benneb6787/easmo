@@ -107,7 +107,7 @@ export default function LoginForm() {
             <Dialog
                 open={open}
                 title="로그인 실패"
-                description={state?.ok === false ? state.message : ""}
+                description={state?.ok === false ? state.errorMessage : ""}
                 onConfirm={() => {
                     setOpen(false)
                     focusPassword();

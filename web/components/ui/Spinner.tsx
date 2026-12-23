@@ -1,6 +1,6 @@
 import { Spinner as RadixSpinner } from "@radix-ui/themes";
 
-export default function Spinner({text = "로딩 중..."}: {text?: string}) {
+export default function Spinner({text = ""}: {text?: string}) {
     return (
         <div className="flex flex-col items-center gap-2">
             <RadixSpinner size="3"/>

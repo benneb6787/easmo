@@ -13,7 +13,8 @@ Next.js `web/` 아래에서 **코드를 어디에 두고, 무엇을 import 할�
 
 - **Express REST 호출** (`web/lib/api/*`)
 - **Next 세션 쿠키** (`web/lib/auth/session.ts`)
-- **API 응답 → 앱 모델 map** (`web/lib/auth/app-session.ts` 등)
+- **API 응답 → 앱 모델 map** (`web/lib/map/*`)
+- **세션 로드 등 서버 진입** (`web/lib/auth/app-session.ts` — `getAuthMe` 호출 후 `lib/map` 사용)
 - 서버·클라이언트 공용 **정책 상수** (`web/lib/password-policy.ts`)
 
 Server Component(RSC), layout, route handler, Server Action **내부**에서 호출한다. **조회(GET)는 RSC에서 `lib`를 직접 호출하는 것이 기본**이다. Server Action을 거치지 않는다.
@@ -22,10 +23,11 @@ Server Component(RSC), layout, route handler, Server Action **내부**에서 호
 
 | 경로 | 책임 |
 |------|------|
-| `lib/api/` | `requestApi`, 도메인별 fetch·JSON 파싱·**API DTO 타입** |
+| `lib/api/` | `result.ts`, `request.ts`, `session-fetch.ts`, 도메인별 fetch·parse·**DTO** (`auth`, `customer`, `company` …). 상세는 [web-api-client.md](./web-api-client.md) §1 |
 | `lib/api/session-fetch.ts` | Next `cookies()`로 Express 요청에 세션 쿠키 전달 (**서버 전용**) |
 | `lib/auth/session.ts` | `easmo_session` set/delete, `Set-Cookie` 파싱 |
-| `lib/auth/app-session.ts` | `getAuthMe` + `mapAuthMeToAppSession`, `loadAppSessionFromApi` |
+| `lib/map/` | API DTO → 앱/UI 모델 **map 함수** (`mapCustomerList`, `mapAuthMeToAppSession` 등). `lib/api`는 **`import type`으로 DTO만** 참조 |
+| `lib/auth/app-session.ts` | `loadAppSessionFromApi`, `loadAppProfileFromApi` (`getAuthMe` + `lib/map/app-session`) |
 | `lib/bff/` (선택) | 동일 `fetch("/api/...")`를 **여러 클라이언트**에서 쓸 때만 추출 |
 
 ### 1.3 EASMO: `lib/api`는 클라이언트에서 직접 import하지 않음
@@ -38,7 +40,8 @@ Server Component(RSC), layout, route handler, Server Action **내부**에서 호
 |------|-----------|
 | `lib/api/auth.ts` | Express HTTP(login/logout/me/changePassword), DTO·파싱. 로그인 성공 시 `createSession` 호출은 허용된 경계 예외 |
 | `lib/auth/session.ts` | Next 쿠키 저장소만. API 호출 없음 |
-| `lib/auth/app-session.ts` | 앱 세션 로드·API→UI map. 쿠키 set/delete 없음 (`clearSessionCookie` 필요 시 `loginRedirectPath`) |
+| `lib/map/app-session.ts` | `AuthMeResult` → `AppSession` / 프로필 map |
+| `lib/auth/app-session.ts` | 앱 세션·프로필 **로드** (`getAuthMe`). 쿠키 set/delete 없음 |
 | `actions/auth/clearSession.ts` | 무효 세션 쿠키 삭제 (`clearSessionCookie`, `clearSessionCookieForAuthError`) |
 | `types/AppSession.ts` | Context·레이아웃 UI용 타입 (로직·fetch 없음) |
 
@@ -66,7 +69,9 @@ Server Component(RSC), layout, route handler, Server Action **내부**에서 호
 
 ### 2.3 조회용 Server Action (예외)
 
-클라이언트 조회는 **Next Route Handler**(`app/api/...` GET)에서 `lib/api`를 호출하고, 브라우저는 **같은 URL로 `fetch`** 한다. 예: `route.ts` → `getCustomers`, `CustomerList` → `fetch("/api/customers?...")`. 호출이 한 곳이면 헬퍼 파일 없이 컴포넌트에 두고, 재사용이 생기면 `lib/bff` 등으로 추출.
+클라이언트 조회는 **Next Route Handler**(`app/api/...` GET)에서 `lib/api`를 호출하고, 성공 시 **`lib/map`으로 앱 모델로 변환**한 뒤 JSON으로 내려준다. 브라우저는 **같은 URL로 `fetch`** 하며 `types`의 앱 모델로 파싱한다.
+
+예: `app/api/customers/route.ts` → `getCustomers` → `mapCustomerList` → `CustomerList` → `fetch("/api/customers?...")` + `ApiResult<CustomersList>`.
 
 **thin Server Action 조회**는 레거시·예외만 허용:
 
@@ -93,15 +98,17 @@ Action은 가능하면 `lib`의 `ApiResult`를 받아 `ActionResult`로만 변�
 | 한 파일에서만 | 해당 `.tsx` / `.ts` 파일 내 |
 | 한 라우트·기능 폴더 | `app/.../_components/types.ts` 등 |
 | 앱 여러 모듈 | `web/types/*.ts` |
-| HTTP JSON 계약 | `web/lib/api/<domain>.ts` (파싱과 동일 파일) |
+| HTTP JSON 계약 (DTO) | `web/lib/api/<domain>.ts` (파싱과 동일 파일) |
+| 목록·폼 쿼리 등 UI와 공유 | `web/types/*.ts` (예: `CustomerListQuery`) |
 
 **신규 코드:** import하는 모듈이 **2개 미만**이면 colocate, **2개 이상**이면 extract.
 
 ### 3.2 API DTO vs 앱 모델
 
-- **`lib/api` 타입** (`AuthMeResult`, `CustomersListResult` …): 서버 JSON shape·검증과 1:1. UI에 그대로 노출하지 않는 것을 원칙으로 한다.
-- **`types` 앱 모델** (`AppSession`, `MenuGroup`, `DataGridColumn` …): map 이후 레이아웃·컴포넌트·Context에 사용.
-- API와 필드가 비슷해도 **`mapXxxToYyy`로 경계**를 둔다 (`mapAuthMeToAppSession`).
+- **`lib/api` DTO** (`AuthMeResult`, `CustomersListResult` …): parse 결과. 가능하면 `export` 없이 파일 내부 `type`; `lib/map`이 참조할 때만 `export type`. **클라이언트 컴포넌트 props에 DTO를 두지 않는다.**
+- **`types` 앱 모델** (`CustomersList`, `AppSession`, `MenuGroup` …): `lib/map` 이후 RSC props·클라이언트 state·Context.
+- **`lib/map`** (`mapCustomerList`, `mapAuthMeToAppSession` …): DTO → 앱 모델. `lib/api`는 **`import type`만**.
+- DataGrid 등 **특정 UI 전용** 변환은 해당 컴포넌트에 colocate (예: `CustomerTable`의 `getDataGridColumns`).
 
 **한 파일 안에 컴포넌트 props 타입과 API DTO를 섞지 않는다.**
 
@@ -145,8 +152,10 @@ Action은 가능하면 `lib`의 `ApiResult`를 받아 `ActionResult`로만 변�
 3. ~~`UserInfo` / `WorkspaceInfo` — `AppSession.ts` 인라인~~ (완료)
 4. ~~`WorkspaceRole` — `lib/api/auth.ts`가 `types/Membership` 사용~~ (완료)
 5. ~~`CustomerList` — Route Handler `GET /api/customers` + 컴포넌트 `fetch`~~ (완료)
-6. ~~`utils/route.ts` — `lib/navigation/breadcrumb.ts`로 이동~~ (완료)
-7. ~~`Permision` → `Permission` 리네임~~ (완료)
+6. ~~고객 목록 — `lib/map/customers-list.ts`, `types/Customer.ts`, Route Handler map~~ (완료)
+7. ~~`utils/route.ts` — `lib/navigation/breadcrumb.ts`로 이동~~ (완료)
+8. ~~`Permision` → `Permission` 리네임~~ (완료)
+9. `company` 목록 컬럼 — DTO는 `lib/api/company.ts` 내부 타입; UI용 map·`types` (후속)
 
 ---
 
@@ -164,5 +173,6 @@ Action은 가능하면 `lib`의 `ApiResult`를 받아 `ActionResult`로만 변�
 
 - RSC 조회: `web/app/(main)/layout.tsx` → `loadAppSessionFromApi`
 - Mutation action: `web/actions/auth/login.ts`, `changePassword.ts`, `logout.ts`
-- 클라이언트 조회 BFF: `web/app/api/customers/route.ts`, `CustomerList` → `fetch("/api/customers")`
+- 클라이언트 조회 BFF: `web/app/api/customers/route.ts` (`mapCustomerList`), `CustomerList` → `fetch("/api/customers")`
+- map·고객 앱 타입: `web/lib/map/customers-list.ts`, `web/types/Customer.ts`
 - API 클라이언트: [web-api-client.md](./web-api-client.md)

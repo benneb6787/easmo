@@ -14,9 +14,9 @@ easmo/
 |------|-------------|
 | `app/(auth)`, `app/(main)`, `app/(admin)` | App Router 라우트·페이지·`_components` |
 | `components/{ui,layout,constants}` | 공용 UI |
-| `lib/api`, `lib/auth`, `app/api` | Express·세션·map / 클라이언트→Route Handler `fetch` ([web-api-client.md](./web-api-client.md)) |
+| `lib/api`, `lib/map`, `lib/auth`, `app/api` | Express·DTO parse / DTO→앱 map / 세션·로드 / 클라이언트→Route Handler `fetch` ([web-api-client.md](./web-api-client.md)) |
 | `actions/` | 클라이언트 진입 Server Action (기본 mutation; 조회는 예외) |
-| `types/` | 앱 전역 도메인·UI 타입 (API DTO는 `lib/api`) |
+| `types/` | 앱 모델·UI 타입·일부 조회 쿼리 (HTTP DTO는 `lib/api`, map은 `lib/map`) |
 | `utils/` | 도메인 무관 순수 함수 |
 | `hooks/` | React 훅 |
 | `context/` | Context Provider |

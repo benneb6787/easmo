@@ -17,9 +17,9 @@ alwaysApply: false
 
 기능 추가·리팩터 전 **`docs/04-development/web-layer-conventions.md`** 를 따른다.
 
-- **조회:** RSC/layout → `lib/api` 직접; 클라이언트 → `fetch("/api/...")` + `app/api` Route Handler (`lib/api` 함수 import 금지).
+- **조회:** RSC/layout → `lib/api` 직접 후 `lib/map`; 클라이언트 → `fetch("/api/...")` + `app/api` Route Handler (`lib/api` **함수** import 금지). Route Handler는 map 후 앱 모델 JSON 반환.
 - **actions:** 기본 mutation·폼·`redirect`; 클라이언트 조회 thin action은 예외(사유 주석).
-- **타입:** API DTO → `lib/api`; 앱/UI 모델 → `types` 또는 colocate; `types/`에 Context·훅 금지.
+- **타입:** HTTP DTO → `lib/api`; DTO→앱 map → `lib/map`; 앱/UI 모델·UI 공유 쿼리 → `types` 또는 colocate; `types/`에 Context·훅 금지.
 - **utils:** 도메인 무관 순수 함수만; 라우트·config 의존은 `lib/`.
 
 ## className 줄바꿈

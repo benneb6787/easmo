@@ -1,16 +1,18 @@
 "use server";
+
 import { postChangePassword } from "@/lib/api/auth";
+import { ActionResult, actionOk, actionFail } from "./result";
+import type { ChangePasswordResponseData } from "@/lib/api/auth";
 import {
     PASSWORD_MIN_LENGTH,
     PASSWORD_MAX_LENGTH,
     SPECIAL_CHAR_PATTERN,
 } from "@/lib/password-policy";
-import { actionOk, actionFail, ActionResult } from "./result";
 
 export async function changePassword(
-    _: ActionResult<null> | null,
+    _: ActionResult<ChangePasswordResponseData> | null,
     formData: FormData,
-): Promise<ActionResult<null>> {
+): Promise<ActionResult<ChangePasswordResponseData>> {
     const currentPassword = formData.get("currentPassword")?.toString() ?? "";
     const newPassword = formData.get("newPassword")?.toString() ?? "";
     const confirmPassword = formData.get("confirmPassword")?.toString() ?? "";
@@ -46,18 +48,13 @@ export async function changePassword(
         return actionFail("현재 비밀번호와 새 비밀번호가 동일합니다.");
     }
 
-    try {
-        const response = await postChangePassword({
-            currentPassword,
-            newPassword,
-            confirmPassword,
-        });
-        if (response.ok) {
-            return actionOk(null);
-        }
-        return actionFail(response.errorMessage, response.errorCode);
-    } catch (error) {
-        console.error(error);
-        return actionFail("비밀번호 변경에 실패했습니다.");
+    const response = await postChangePassword({
+        currentPassword,
+        newPassword,
+        confirmPassword,
+    });
+    if (response.ok) {
+        return actionOk(response.data);
     }
+    return actionFail(response.errorMessage, response.errorCode);
 }

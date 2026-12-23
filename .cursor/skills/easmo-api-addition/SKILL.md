@@ -91,7 +91,7 @@ description: >-
 - 현재 개발: `middleware/company-context.ts` — 쿼리 `companyId`. 인증 도입 후 세션으로 교체 (`api-spec` §1.2).
 - 테넌트 필요한 라우트에 `companyContext` 적용.
 
-## Web 클라이언트 (`web/lib/api`)
+## Web 클라이언트 (`web/lib/api` · `web/lib/map`)
 
 Server 응답(`{ data }` / `{ error }`)과 별도로, **호출 함수의 반환 타입**은 항상:
 
@@ -101,20 +101,20 @@ type ApiResult<TData> =
   | { ok: false; errorCode: string; errorMessage: string };
 ```
 
-공통 모듈: `web/lib/api/result.ts` (`ApiResult`, `apiOk`, `apiFail`, `ClientErrorCode`), `web/lib/api/request.ts` (`requestApi`).
+공통: `web/lib/api/result.ts`, `web/lib/api/request.ts` (`requestApi`). 상세는 [web-api-client.md](../../docs/04-development/web-api-client.md).
 
 ### 새 web API 함수 추가 절차
 
-1. `api-implemented.md` 해당 엔드포인트 섹션을 읽고 URL·쿼리·성공 JSON shape 확인.
-2. 도메인 파일 `web/lib/api/<domain>.ts`에 `TData`·파라미터 타입 정의.
-3. `parseSuccess(json: unknown): TData | null` — 서버 `data`(+ 필요 시 `meta`) 검증·도메인 DTO로 매핑.
-4. `return requestApi(url, { cache: "no-store" }, parseSuccess, { fallbackErrorMessage: "…" })`.
-5. 공개 반환: `Promise<ApiResult<TData>>` (별칭 `GetXxxResult` 허용).
-6. UI(Client Component 등)에서는 `if (!result.ok)` → `errorMessage` 표시; empty는 `ok: true`이고 데이터 0건.
+1. `api-implemented.md`에서 URL·쿼리·성공 JSON shape 확인.
+2. `web/lib/api/<domain>.ts` — DTO·`parseSuccess`, `Promise<ApiResult<TData>>`. DTO는 가급적 파일 내부 `type`; map용만 `export type`.
+3. UI와 공유하는 쿼리 타입은 `web/types/<Domain>.ts` (예: `CustomerListQuery`).
+4. `requestApi(url, init, parseSuccess, apiErrorCode?)` — 4번째 인자로 INVALID_RESPONSE·NETWORK 메시지 오버라이드 가능 (`company.ts` 참고).
+5. 앱/UI 모델이 DTO와 다르면 `web/lib/map/<feature>.ts` + `web/types/*`. RSC는 `mapXxx(result.data)`; 클라이언트 조회는 `app/api/.../route.ts`에서 map 후 `apiOk`.
+6. Client Component는 `lib/api` 함수 import 금지. `fetch` + `ApiResult<앱모델>` (`result.ts`만 import 가능).
 
-참고: `web/lib/api/customer.ts` — `getCustomers`.
+참고: `customer.ts` + `map/customers-list.ts` + `types/Customer.ts` + `app/api/customers/route.ts`.
 
-**금지**: `throw`로 UI까지 전파하는 fetch, 실패 시 성공과 동일한 빈 `data`만 반환(실패는 반드시 `ok: false`).
+**금지**: Client에서 `getXxx` 직접 호출, 실패를 `ok: true` 빈 데이터로 위장.
 
 ## 구현 체크리스트
 

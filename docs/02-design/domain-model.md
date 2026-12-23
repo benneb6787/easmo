@@ -66,7 +66,7 @@ ERD 다이어그램: [erd.md](./erd.md).
 
 - `CompanyCustomerField`: 회사별 `fieldKey`, 화면 `label`, `storageKind`, `dataType`, `options`(code↔label).
 - `CompanyListColumn`: 목록 그리드에 노출할 `fieldKey`와 순서만 보관.
-- `CompanyPolicy.maxListColumns`: 선택 컬럼 상한(기본 10, 고정 `id` 제외). 시스템 관리자만 변경.
+- `CompanyPolicy.maxListColumns`: 선택 컬럼 상한(기본 10, 식별자 고정 열 제외). 시스템 관리자만 변경.
 - 저장은 항상 **raw(canonical)**; 목록·상세의 **display**는 API가 필드 정의로 계산 (DB 컬럼 없음).
 - `CustomerAttribute.key`는 `fieldKey`와 동일; 세그먼트·가져오기·중복 검사는 raw 기준.
 
