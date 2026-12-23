@@ -6,7 +6,7 @@ import AppSessionProvider from "@/context/AppSessionProvider";
 import { loadAppSessionFromApi } from "@/lib/auth/app-session";
 import { loginRedirectPath } from "@/lib/auth/login-redirect";
 import { Suspense } from "react";
-import ToastProvider from "@/components/ui/Toast";
+import ToastProvider from "@/components/ui/Toast/Toast";
 export default async function RootLayout({ children }: LayoutProps<"/">) {
     return (
         <Suspense fallback={null}>

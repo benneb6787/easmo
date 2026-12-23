@@ -1,7 +1,7 @@
 import { Checkbox, Text, Flex } from "@radix-ui/themes";
 
 export default function Check({
-    isChecked = false, 
+    isChecked = false,
     disabled = false, 
     text = "",
     onCheckedChange = (checked: boolean) => {},
@@ -12,11 +12,17 @@ export default function Check({
     text?: string,
     onCheckedChange?: (checked: boolean) => void}) {
     return (
-        <Text as="label" size="2">
-            <Flex gap="2">
+        <>
+            {text ? (
+                <Text as="label" size="2">
+                    <Flex gap="2">
+                        <Checkbox defaultChecked={isChecked} disabled={disabled} onCheckedChange={onCheckedChange} {...props} />
+                        {text}
+                    </Flex>
+                </Text>
+            ) : (
                 <Checkbox defaultChecked={isChecked} disabled={disabled} onCheckedChange={onCheckedChange} {...props} />
-                {text}
-            </Flex>
-        </Text>
+            )}
+        </>
     )
 }

@@ -5,19 +5,17 @@ import { useCallback, useState } from "react";
 import type { ItemOptions, ToastOptions } from "@/types/Toast";
 import { ToastContext } from "@/context/ToastContext";
 import ToastItem from "./ToastItem";
-import styles from "./Toast.module.css";
-
 
 export default function ToastProvider({children}: {children: React.ReactNode}) {
     const [toasts, setToasts] = useState<ToastOptions[]>([]);
 
     const addToast = useCallback((toast: ItemOptions) => {
-        setToasts((prev) => [...prev, { ...toast, id: crypto.randomUUID() }]);
-    }, []);
+        setToasts((prev) => [...prev, { ...toast, id: crypto.randomUUID()}]);
+    }, [toasts]);
 
     const removeToast = useCallback((id: string) => {
-        setToasts(toasts.filter((toast) => toast.id !== id));
-    }, []);
+        setToasts(prev => prev.filter((toast) => toast.id !== id));
+    }, [toasts]);
     
     return (
         <ToastContext.Provider value={{addToast}}>
@@ -31,7 +29,11 @@ export default function ToastProvider({children}: {children: React.ReactNode}) {
                     ].join(" ")}>
                     {
                         toasts.map((toast) => (
-                            <ToastItem key={toast.id} {...toast} onOpenChange={(id) => removeToast(id)} />
+                            <ToastItem 
+                                key={toast.id} 
+                                onOpenChange={(id) => removeToast(id) }
+                                {...toast} 
+                            />
                         ))
                     }
                 </RadixToast.Viewport>

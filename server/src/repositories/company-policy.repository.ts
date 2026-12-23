@@ -3,7 +3,7 @@ import { prisma } from "../lib/prisma.js";
 export async function findCompanyPolicy(companyId: string) {
   return prisma.companyPolicy.findUnique({
     where: { companyId },
-    select: { maxListColumns: true },
+    select: { maxListColumns: true, customerIdentifierField: true },
   });
 }
 

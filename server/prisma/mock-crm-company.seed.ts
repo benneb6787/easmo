@@ -1,20 +1,16 @@
 /**
  * EASMO CRM 목업 시드
  *
- * - 테넌트 `mock_co_easmo_demo`: 관리자 1 · 동일 테넌트 멤버 1 · 고객 1,000건
- * - 테넌트 `mock_co_easmo_partner`: 관리자 1 · 고객 100건
+ * - 테넌트 `co_easmo_demo`: 관리자·멤버 / 고객 1,000 — 식별 `companyCustomerId`(라벨 고객 ID), 이메일·전화 nullable
+ * - 테넌트 `co_partner_retail`: 관리자·멤버 @partner.kr / 고객 50 — 식별 이메일(전원 보유)
  *
  * 계정(비밀번호 공통 `Demo1234!`):
- * - demo.admin@easmo.kr — 데모 마케팅 / COMPANY_ADMIN
- * - demo.member@easmo.kr — 데모 마케팅 / MEMBER
- * - demo.partner@easmo.kr — 파트너 리테일 / COMPANY_ADMIN
+ * - demo.admin@easmo.kr · demo.member@easmo.kr — 데모 마케팅
+ * - demo.admin@partner.kr · demo.member@partner.kr — 파트너 리테일
  *
  * 실행: server 디렉터리에서 `npx prisma db seed` 또는 `npm run db:seed`
- * 재삽입: `SEED_FORCE=1` (PowerShell: `$env:SEED_FORCE='1'; npm run db:seed`)
- *
- * 필드 정의·목록 컬럼은 매 시드 실행 시 upsert 됩니다.
- * 고객 attribute는 전 고객·전 필드가 아니라 일부만 채웁니다(결정적 해시).
- * 고객이 이미 있으면 attribute만 갱신합니다(SEED_FORCE 없이).
+ * 고객·정책 재생성: `SEED_FORCE=1` (PowerShell: `$env:SEED_FORCE='1'; npm run db:seed`)
+ * 회사/사용자 PK를 바꾼 뒤에는 기존 `mock_*` 행이 남을 수 있음 — 필요 시 DB reset 후 시드.
  */
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client.js";
@@ -28,18 +24,21 @@ import {
   Role,
 } from "../src/generated/prisma/client.js";
 import { hashPassword } from "../src/lib/password.js";
+import { COMPANY_CUSTOMER_ID_FIELD_KEY } from "../src/constants/company-customer-field-keys.js";
 
 /** API·UI 개발 시 참조할 고정 식별자 */
 export const MOCK_KEYS = {
-  companyId: "mock_co_easmo_demo",
-  userId: "mock_user_demo_admin",
-  companyUserId: "mock_cu_demo_admin",
+  companyId: "co_easmo_demo",
+  userId: "usr_easmo_admin",
+  companyUserId: "cu_easmo_admin",
   userEmail: "demo.admin@easmo.kr",
   /** 로그인 비밀번호(목업): `Demo1234!` — bcrypt */
   userPasswordPlain: "Demo1234!",
   fieldKeys: {
     name: "name",
     email: "email",
+    phone: "phone",
+    companyCustomerId: COMPANY_CUSTOMER_ID_FIELD_KEY,
     /** 신규고객여부 — codes: New, Visit (구 VIP 등급 customerGrade 의미) */
     newCustomerVisit: "newCustomerVisit",
     /** 고객 등급 — 로열티 티어 (구 loyaltyProgram fieldKey) */
@@ -65,29 +64,37 @@ export const MOCK_KEYS = {
   customerCount: 1000,
 } as const;
 
-/** 동일 테넌트(`mock_co_easmo_demo`) 일반 사용자 */
+/** 동일 테넌트(`co_easmo_demo`) 일반 사용자 */
 export const MOCK_KEYS_MEMBER = {
   companyId: MOCK_KEYS.companyId,
-  userId: "mock_user_demo_member",
-  companyUserId: "mock_cu_demo_member",
+  userId: "usr_easmo_member",
+  companyUserId: "cu_easmo_member",
   userEmail: "demo.member@easmo.kr",
-  userName: "이멤버",
+  userName: "이서연",
   userPasswordPlain: MOCK_KEYS.userPasswordPlain,
 } as const;
 
-/** 별도 테넌트 · 소규모 고객 데이터 */
+/** 별도 테넌트 · 소규모 고객(이메일 식별) */
 export const MOCK_KEYS_PARTNER = {
-  companyId: "mock_co_easmo_partner",
+  companyId: "co_partner_retail",
   companyName: "파트너 리테일 주식회사",
-  userId: "mock_user_partner_admin",
-  companyUserId: "mock_cu_partner_admin",
-  userEmail: "demo.partner@easmo.kr",
-  userName: "박파트너",
+  userId: "usr_partner_admin",
+  companyUserId: "cu_partner_admin",
+  userEmail: "demo.admin@partner.kr",
+  userName: "박준호",
   userPasswordPlain: MOCK_KEYS.userPasswordPlain,
-  customerCount: 100,
-  /** 전역 고객 PK 접두사 (`mock_pcust_000001`) */
-  customerIdPrefix: "mock_pcust",
-  customerEmailDomain: "partner.demo.easmo.kr",
+  customerCount: 50,
+  customerIdPrefix: "cust_partner",
+  customerEmailDomain: "mail.partner.kr",
+} as const;
+
+export const MOCK_KEYS_PARTNER_MEMBER = {
+  companyId: MOCK_KEYS_PARTNER.companyId,
+  userId: "usr_partner_member",
+  companyUserId: "cu_partner_member",
+  userEmail: "demo.member@partner.kr",
+  userName: "정하은",
+  userPasswordPlain: MOCK_KEYS.userPasswordPlain,
 } as const;
 
 const NEW_CUSTOMER_VISIT_OPTIONS = [
@@ -237,6 +244,77 @@ function padCustomerNo(n: number) {
   return String(n).padStart(6, "0");
 }
 
+const KOREAN_FAMILY_NAMES = [
+  "김",
+  "이",
+  "박",
+  "최",
+  "정",
+  "강",
+  "조",
+  "윤",
+  "장",
+  "임",
+  "한",
+  "오",
+  "서",
+  "신",
+  "권",
+  "황",
+  "안",
+  "송",
+  "류",
+  "전",
+] as const;
+
+const KOREAN_GIVEN_NAMES = [
+  "민준",
+  "서연",
+  "도윤",
+  "지우",
+  "예준",
+  "하윤",
+  "주원",
+  "지민",
+  "건우",
+  "수아",
+  "현우",
+  "서윤",
+  "우진",
+  "지안",
+  "선우",
+  "유나",
+  "연우",
+  "채원",
+  "민재",
+  "지유",
+  "승현",
+  "다은",
+  "준서",
+  "소율",
+  "시우",
+  "나윤",
+  "태양",
+  "수빈",
+  "윤서",
+  "재윤",
+] as const;
+
+function koreanPersonalName(customerNo: number, salt = 0): string {
+  const n = customerNo + salt;
+  const family = KOREAN_FAMILY_NAMES[n % KOREAN_FAMILY_NAMES.length]!;
+  const given =
+    KOREAN_GIVEN_NAMES[Math.floor(n / KOREAN_FAMILY_NAMES.length + salt) % KOREAN_GIVEN_NAMES.length]!;
+  return `${family}${given}`;
+}
+
+function formatDomesticPhone(customerNo: number): string {
+  const tail = String(1_000_0000 + (customerNo % 9_000_000)).slice(-8);
+  return `010${tail}`;
+}
+
+type CustomerSeedProfile = "easmo" | "partner";
+
 /** 고객 번호·필드별로 동일하게 나오는 포함 확률(%) */
 function seedInclude(customerNo: number, fieldKey: string, percent: number): boolean {
   let h = customerNo * 31;
@@ -266,20 +344,36 @@ type SparseAttr = {
   value: string;
 };
 
+const PARTNER_ATTRIBUTE_FIELD_KEYS: string[] = [
+  MOCK_KEYS.fieldKeys.customerGrade,
+  MOCK_KEYS.fieldKeys.region,
+  MOCK_KEYS.fieldKeys.interestCategory,
+  MOCK_KEYS.fieldKeys.lifecycleStage,
+];
+
 function buildSparseAttributesForCustomer(
   customerNo: number,
   customerId: string,
   companyId: string,
+  profile: CustomerSeedProfile,
 ): SparseAttr[] {
   const fk = MOCK_KEYS.fieldKeys;
   const rows: SparseAttr[] = [];
+  const allowedKeys =
+    profile === "partner"
+      ? new Set(PARTNER_ATTRIBUTE_FIELD_KEYS)
+      : new Set(ATTRIBUTE_FIELD_KEYS);
 
   const push = (key: string, value: string, fillPercent: number) => {
-    if (!seedInclude(customerNo, key, fillPercent)) {
+    if (!allowedKeys.has(key)) {
+      return;
+    }
+    const partnerBoost = profile === "partner" ? 12 : 0;
+    if (!seedInclude(customerNo, key, Math.min(99, fillPercent + partnerBoost))) {
       return;
     }
     rows.push({
-      id: `mock_attr_${customerId}_${key}`,
+      id: `${customerId}_attr_${key}`,
       companyId,
       customerId,
       key,
@@ -418,8 +512,15 @@ type MockUserSeed = {
 
 async function upsertMockUserAccount(user: MockUserSeed) {
   const passwordHash = await hashPassword(MOCK_KEYS.userPasswordPlain);
+
+  const existingByEmail = await prisma.user.findUnique({
+    where: { email: user.email },
+    select: { id: true },
+  });
+  const userId = existingByEmail?.id ?? user.userId;
+
   await prisma.user.upsert({
-    where: { id: user.userId },
+    where: { email: user.email },
     create: {
       id: user.userId,
       email: user.email,
@@ -427,55 +528,62 @@ async function upsertMockUserAccount(user: MockUserSeed) {
       passwordHash,
     },
     update: {
-      email: user.email,
       name: user.name,
       passwordHash,
     },
   });
 
-  await prisma.companyUser.upsert({
-    where: { id: user.companyUserId },
+  const companyUser = await prisma.companyUser.upsert({
+    where: {
+      companyId_userId: { companyId: user.companyId, userId },
+    },
     create: {
       id: user.companyUserId,
       companyId: user.companyId,
-      userId: user.userId,
+      userId,
       role: user.role,
     },
     update: { role: user.role },
   });
 
   await prisma.userPermission.upsert({
-    where: { companyUserId: user.companyUserId },
+    where: { companyUserId: companyUser.id },
     create: {
-      companyUserId: user.companyUserId,
+      companyUserId: companyUser.id,
       canApproveCampaign: user.canApproveCampaign,
     },
     update: { canApproveCampaign: user.canApproveCampaign },
   });
 }
 
-async function seedCompanyPolicy(companyId: string) {
-  const { fieldKeys } = MOCK_KEYS;
+async function seedCompanyPolicy(
+  companyId: string,
+  customerIdentifierField: string,
+) {
   await prisma.companyPolicy.upsert({
     where: { companyId },
     create: {
       companyId,
       approvalRequired: false,
-      customerIdentifierField: fieldKeys.email,
+      customerIdentifierField,
       importDuplicateHandling: DuplicateHandling.UPDATE,
     },
     update: {
-      customerIdentifierField: fieldKeys.email,
+      customerIdentifierField,
     },
   });
 }
 
-async function seedCompanyFieldMetadata(companyId: string) {
-  const { fieldKeys } = MOCK_KEYS;
+type TenantFieldMetadataOptions = {
+  includeCompanyCustomerId: boolean;
+  listColumnFieldKeys: string[];
+  attributeDefs: readonly (typeof EASMO_ATTRIBUTE_FIELD_DEFS)[number][];
+};
 
-  const fieldDefs = [
+const coreFieldDefsBase = (fieldKeys: (typeof MOCK_KEYS)["fieldKeys"]) =>
+  [
     {
-      fieldKey: fieldKeys.name,
+      fieldKey: MOCK_KEYS.fieldKeys.name,
       label: "고객명",
       storageKind: FieldStorageKind.CORE,
       dataType: FieldDataType.TEXT,
@@ -483,7 +591,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.email,
+      fieldKey: MOCK_KEYS.fieldKeys.email,
       label: "이메일",
       storageKind: FieldStorageKind.CORE,
       dataType: FieldDataType.TEXT,
@@ -491,7 +599,18 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.newCustomerVisit,
+      fieldKey: MOCK_KEYS.fieldKeys.phone,
+      label: "전화번호",
+      storageKind: FieldStorageKind.CORE,
+      dataType: FieldDataType.TEXT,
+      coreColumn: "phone",
+      segmentable: true,
+    },
+  ] as const;
+
+const EASMO_ATTRIBUTE_FIELD_DEFS = [
+    {
+      fieldKey: MOCK_KEYS.fieldKeys.newCustomerVisit,
       label: "신규 고객 여부",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -499,7 +618,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.customerGrade,
+      fieldKey: MOCK_KEYS.fieldKeys.customerGrade,
       label: "고객 등급",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -507,7 +626,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.region,
+      fieldKey: MOCK_KEYS.fieldKeys.region,
       label: "지역",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -515,56 +634,56 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.loginCount30d,
+      fieldKey: MOCK_KEYS.fieldKeys.loginCount30d,
       label: "최근 30일 접속 횟수",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.NUMBER,
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.purchaseCount30d,
+      fieldKey: MOCK_KEYS.fieldKeys.purchaseCount30d,
       label: "최근 30일 구매 건수",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.NUMBER,
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.pointBalance,
+      fieldKey: MOCK_KEYS.fieldKeys.pointBalance,
       label: "보유 포인트",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.NUMBER,
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.totalOrderCount,
+      fieldKey: MOCK_KEYS.fieldKeys.totalOrderCount,
       label: "누적 주문 건수",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.NUMBER,
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.avgPurchaseAmount30d,
+      fieldKey: MOCK_KEYS.fieldKeys.avgPurchaseAmount30d,
       label: "최근 30일 평균 구매 금액",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.NUMBER,
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.stayMinutes30d,
+      fieldKey: MOCK_KEYS.fieldKeys.stayMinutes30d,
       label: "최근 30일 체류시간(분)",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.NUMBER,
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.pageViewCount30d,
+      fieldKey: MOCK_KEYS.fieldKeys.pageViewCount30d,
       label: "최근 30일 페이지뷰",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.NUMBER,
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.gender,
+      fieldKey: MOCK_KEYS.fieldKeys.gender,
       label: "성별",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -572,7 +691,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.preferredChannel,
+      fieldKey: MOCK_KEYS.fieldKeys.preferredChannel,
       label: "선호 채널",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -580,7 +699,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.lifecycleStage,
+      fieldKey: MOCK_KEYS.fieldKeys.lifecycleStage,
       label: "라이프사이클",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -588,7 +707,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.interestCategory,
+      fieldKey: MOCK_KEYS.fieldKeys.interestCategory,
       label: "관심 카테고리",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -596,7 +715,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.acquisitionSource,
+      fieldKey: MOCK_KEYS.fieldKeys.acquisitionSource,
       label: "유입 경로",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -604,7 +723,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.primaryPayment,
+      fieldKey: MOCK_KEYS.fieldKeys.primaryPayment,
       label: "주 결제 수단",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -612,7 +731,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.appInstalled,
+      fieldKey: MOCK_KEYS.fieldKeys.appInstalled,
       label: "앱 설치",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -620,7 +739,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.purchaseAmountBand,
+      fieldKey: MOCK_KEYS.fieldKeys.purchaseAmountBand,
       label: "최근 구매 금액대",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -628,7 +747,7 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
     {
-      fieldKey: fieldKeys.ageBand,
+      fieldKey: MOCK_KEYS.fieldKeys.ageBand,
       label: "연령대",
       storageKind: FieldStorageKind.ATTRIBUTE,
       dataType: FieldDataType.ENUM,
@@ -636,6 +755,34 @@ async function seedCompanyFieldMetadata(companyId: string) {
       segmentable: true,
     },
   ] as const;
+
+const PARTNER_ATTRIBUTE_FIELD_DEFS = EASMO_ATTRIBUTE_FIELD_DEFS.filter((def) =>
+  PARTNER_ATTRIBUTE_FIELD_KEYS.includes(def.fieldKey),
+);
+
+async function seedCompanyFieldMetadata(
+  companyId: string,
+  options: TenantFieldMetadataOptions,
+) {
+  const { fieldKeys } = MOCK_KEYS;
+  const fieldDefs = [
+    ...coreFieldDefsBase(fieldKeys),
+    ...(options.includeCompanyCustomerId
+      ? [
+          {
+            fieldKey: fieldKeys.companyCustomerId,
+            label: "고객 ID",
+            storageKind: FieldStorageKind.CORE,
+            dataType: FieldDataType.TEXT,
+            coreColumn: "externalId",
+            segmentable: true,
+          },
+        ]
+      : []),
+    ...options.attributeDefs,
+  ];
+
+  const fieldKeysInUse = new Set(fieldDefs.map((d) => d.fieldKey));
 
   for (const def of fieldDefs) {
     await prisma.companyCustomerField.upsert({
@@ -663,26 +810,23 @@ async function seedCompanyFieldMetadata(companyId: string) {
     });
   }
 
-  /** 목록 그리드 노출 순서 (선두 `id`는 API에서 고정 추가) */
-  const listColumnFieldKeys = [
-    fieldKeys.name,
-    fieldKeys.newCustomerVisit,
-    fieldKeys.appInstalled,
-    fieldKeys.acquisitionSource,
-  ];
+  await prisma.companyCustomerField.deleteMany({
+    where: {
+      companyId,
+      fieldKey: { notIn: [...fieldKeysInUse] },
+    },
+  });
 
-  const listColumns = listColumnFieldKeys.map((fieldKey, sortOrder) => ({
-    fieldKey,
-    sortOrder,
-  }));
+  const listColumnFieldKeys = options.listColumnFieldKeys;
 
-  for (const col of listColumns) {
+  for (let sortOrder = 0; sortOrder < listColumnFieldKeys.length; sortOrder++) {
+    const fieldKey = listColumnFieldKeys[sortOrder]!;
     await prisma.companyListColumn.upsert({
       where: {
-        companyId_fieldKey: { companyId, fieldKey: col.fieldKey },
+        companyId_fieldKey: { companyId, fieldKey },
       },
-      create: { companyId, fieldKey: col.fieldKey, sortOrder: col.sortOrder },
-      update: { sortOrder: col.sortOrder },
+      create: { companyId, fieldKey, sortOrder },
+      update: { sortOrder },
     });
   }
 
@@ -694,7 +838,11 @@ async function seedCompanyFieldMetadata(companyId: string) {
   });
 }
 
-async function seedCompanyTenant(companyId: string, companyName: string) {
+async function seedCompanyTenant(
+  companyId: string,
+  companyName: string,
+  policy: { customerIdentifierField: string; metadata: TenantFieldMetadataOptions },
+) {
   await removeRetiredMockFieldMeta(companyId);
 
   await prisma.company.upsert({
@@ -703,20 +851,28 @@ async function seedCompanyTenant(companyId: string, companyName: string) {
     update: { name: companyName },
   });
 
-  await seedCompanyPolicy(companyId);
-  await seedCompanyFieldMetadata(companyId);
+  await seedCompanyPolicy(companyId, policy.customerIdentifierField);
+  await seedCompanyFieldMetadata(companyId, policy.metadata);
 }
 
 async function seedTenantAndFields() {
   const { companyId, userId, companyUserId, userEmail } = MOCK_KEYS;
 
-  await seedCompanyTenant(companyId, "데모 마케팅 주식회사");
+  const { fieldKeys } = MOCK_KEYS;
+  await seedCompanyTenant(companyId, "데모 마케팅 주식회사", {
+    customerIdentifierField: fieldKeys.companyCustomerId,
+    metadata: {
+      includeCompanyCustomerId: true,
+      listColumnFieldKeys: [fieldKeys.name, fieldKeys.email, fieldKeys.phone],
+      attributeDefs: EASMO_ATTRIBUTE_FIELD_DEFS,
+    },
+  });
 
   await upsertMockUserAccount({
     userId,
     companyUserId,
     email: userEmail,
-    name: "김데모",
+    name: "김민재",
     companyId,
     role: Role.COMPANY_ADMIN,
     canApproveCampaign: true,
@@ -739,7 +895,20 @@ async function seedSameTenantMemberUser() {
 
 async function seedPartnerTenant() {
   const p = MOCK_KEYS_PARTNER;
-  await seedCompanyTenant(p.companyId, p.companyName);
+  const { fieldKeys } = MOCK_KEYS;
+  await seedCompanyTenant(p.companyId, p.companyName, {
+    customerIdentifierField: fieldKeys.email,
+    metadata: {
+      includeCompanyCustomerId: false,
+      listColumnFieldKeys: [
+        fieldKeys.name,
+        fieldKeys.phone,
+        fieldKeys.customerGrade,
+        fieldKeys.interestCategory,
+      ],
+      attributeDefs: PARTNER_ATTRIBUTE_FIELD_DEFS,
+    },
+  });
   await upsertMockUserAccount({
     userId: p.userId,
     companyUserId: p.companyUserId,
@@ -752,19 +921,78 @@ async function seedPartnerTenant() {
   console.log("파트너 테넌트 upsert:", p.companyId, p.userEmail);
 }
 
+async function seedPartnerMemberUser() {
+  const m = MOCK_KEYS_PARTNER_MEMBER;
+  await upsertMockUserAccount({
+    userId: m.userId,
+    companyUserId: m.companyUserId,
+    email: m.userEmail,
+    name: m.userName,
+    companyId: m.companyId,
+    role: Role.MEMBER,
+    canApproveCampaign: false,
+  });
+  console.log("파트너 멤버 계정 upsert:", m.userEmail);
+}
+
 type CustomerBulkTarget = {
   companyId: string;
   customerCount: number;
   customerIdPrefix: string;
   customerEmailDomain: string;
+  profile: CustomerSeedProfile;
 };
 
 function formatCustomerId(prefix: string, n: number) {
   return `${prefix}_${padCustomerNo(n)}`;
 }
 
+function buildCustomerCore(
+  n: number,
+  profile: CustomerSeedProfile,
+  companyId: string,
+  customerId: string,
+  emailDomain: string,
+): {
+  id: string;
+  companyId: string;
+  externalId: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+} {
+  const name = koreanPersonalName(n, profile === "partner" ? 400 : 0);
+
+  if (profile === "partner") {
+    const email = `shopper${padCustomerNo(n)}@${emailDomain}`;
+    return {
+      id: customerId,
+      companyId,
+      externalId: email,
+      name,
+      email,
+      phone: formatDomesticPhone(n + 3000),
+    };
+  }
+
+  const externalId = `EASM-${padCustomerNo(n)}`;
+  const email = seedInclude(n, "email", 68)
+    ? `contact.${padCustomerNo(n)}@demo.easmo.kr`
+    : null;
+  const phone = seedInclude(n, "phone", 72) ? formatDomesticPhone(n) : null;
+
+  return {
+    id: customerId,
+    companyId,
+    externalId,
+    name,
+    email,
+    phone,
+  };
+}
+
 async function refreshSparseCustomerAttributes(target: CustomerBulkTarget) {
-  const { companyId, customerCount } = target;
+  const { companyId, customerCount, profile } = target;
 
   const customerIds = await prisma.customer.findMany({
     where: { companyId },
@@ -802,7 +1030,12 @@ async function refreshSparseCustomerAttributes(target: CustomerBulkTarget) {
     const customerNo = i + 1;
     const customerId = customerIds[i]!.id;
     attributeBuffer.push(
-      ...buildSparseAttributesForCustomer(customerNo, customerId, companyId),
+      ...buildSparseAttributesForCustomer(
+        customerNo,
+        customerId,
+        companyId,
+        profile,
+      ),
     );
     if (attributeBuffer.length >= BATCH * 8) {
       await flush();
@@ -823,6 +1056,7 @@ async function seedCustomersBulk(target: CustomerBulkTarget, force: boolean) {
     customerCount,
     customerIdPrefix,
     customerEmailDomain,
+    profile,
   } = target;
 
   const existing = await prisma.customer.count({ where: { companyId } });
@@ -846,9 +1080,6 @@ async function seedCustomersBulk(target: CustomerBulkTarget, force: boolean) {
     ConsentChannel.KAKAO,
   ] as const;
 
-  const externalPrefix =
-    customerIdPrefix === "mock_cust" ? "CUST" : "PRT";
-
   for (let offset = 0; offset < customerCount; offset += BATCH) {
     const customers = [];
     const attributes: SparseAttr[] = [];
@@ -858,29 +1089,24 @@ async function seedCustomersBulk(target: CustomerBulkTarget, force: boolean) {
       const n = offset + i + 1;
       const customerId = formatCustomerId(customerIdPrefix, n);
 
-      customers.push({
-        id: customerId,
-        companyId,
-        externalId: `${externalPrefix}-${padCustomerNo(n)}`,
-        name: `고객 ${n}`,
-        email: `customer${n}@${customerEmailDomain}`,
-        phone: `010${String(7_000_0000 + n).slice(-8)}`,
-      });
+      customers.push(
+        buildCustomerCore(n, profile, companyId, customerId, customerEmailDomain),
+      );
 
       attributes.push(
-        ...buildSparseAttributesForCustomer(n, customerId, companyId),
+        ...buildSparseAttributesForCustomer(n, customerId, companyId, profile),
       );
 
       for (const channel of channels) {
         const optIn = (n + channels.indexOf(channel)) % 10 !== 0;
         consents.push({
-          id: `mock_consent_${customerId}_${channel.toLowerCase()}`,
+          id: `${customerId}_cns_${channel.toLowerCase()}`,
           companyId,
           customerId,
           channel,
           status: optIn ? ConsentStatus.OPT_IN : ConsentStatus.OPT_OUT,
           agreedAt: optIn ? new Date(2025, 0, (n % 28) + 1) : null,
-          source: "mock-seed",
+          source: "seed",
         });
       }
     }
@@ -912,19 +1138,22 @@ async function main() {
     {
       companyId: MOCK_KEYS.companyId,
       customerCount: MOCK_KEYS.customerCount,
-      customerIdPrefix: "mock_cust",
+      customerIdPrefix: "cust_easmo",
       customerEmailDomain: "demo.easmo.kr",
+      profile: "easmo",
     },
     force,
   );
 
   await seedPartnerTenant();
+  await seedPartnerMemberUser();
   await seedCustomersBulk(
     {
       companyId: MOCK_KEYS_PARTNER.companyId,
       customerCount: MOCK_KEYS_PARTNER.customerCount,
       customerIdPrefix: MOCK_KEYS_PARTNER.customerIdPrefix,
       customerEmailDomain: MOCK_KEYS_PARTNER.customerEmailDomain,
+      profile: "partner",
     },
     force,
   );
@@ -933,6 +1162,7 @@ async function main() {
     demo: MOCK_KEYS,
     member: MOCK_KEYS_MEMBER,
     partner: MOCK_KEYS_PARTNER,
+    partnerMember: MOCK_KEYS_PARTNER_MEMBER,
   });
 }
 
