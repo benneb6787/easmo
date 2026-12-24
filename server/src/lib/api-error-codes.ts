@@ -140,6 +140,11 @@ export const ApiErrors44 = {
     message: "회사를 찾을 수 없습니다.",
     httpStatus: 404,
   },
+  customerNotFound: {
+    code: "44000002",
+    message: "고객을 찾을 수 없습니다.",
+    httpStatus: 404,
+  },
 } as const satisfies Record<string, ApiErrorDefinition>;
 
 /** 서버 오류 — prefix `50` */
@@ -182,6 +187,11 @@ export const ApiErrors50 = {
   authChangePasswordFailed: {
     code: "50000008",
     message: "비밀번호 변경에 실패했습니다.",
+    httpStatus: 500,
+  },
+  customerDetailFailed: {
+    code: "50000009",
+    message: "고객 상세 조회에 실패했습니다.",
     httpStatus: 500,
   },
 } as const satisfies Record<string, ApiErrorDefinition>;

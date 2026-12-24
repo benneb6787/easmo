@@ -2,9 +2,11 @@ import type { Request, Response } from "express";
 import {
   ApiError,
   ApiErrors40,
+  ApiErrors44,
   ApiErrors50,
 } from "../lib/api-error-codes.js";
 import { sendApiError, sendSuccess } from "../lib/api-response.js";
+import { getCompanyCustomerDetail } from "../services/customer-detail.service.js";
 import {
   listCompanyCustomers,
   parseCustomerListQuery,
@@ -36,5 +38,31 @@ export async function listCustomers(req: Request, res: Response) {
     }
     console.error(e);
     sendApiError(res, ApiErrors50.customerListFailed);
+  }
+}
+
+export async function getCustomer(req: Request, res: Response) {
+  const companyId = req.companyId;
+  if (!companyId) {
+    sendApiError(res, ApiErrors40.missingCompanyContextOnRequest);
+    return;
+  }
+
+  const customerId = req.params.id;
+  if (typeof customerId !== "string") {
+    sendApiError(res, ApiErrors44.customerNotFound);
+    return;
+  }
+
+  try {
+    const data = await getCompanyCustomerDetail(companyId, customerId);
+    sendSuccess(res, data);
+  } catch (e) {
+    if (e instanceof ApiError) {
+      sendApiError(res, e.definition);
+      return;
+    }
+    console.error(e);
+    sendApiError(res, ApiErrors50.customerDetailFailed);
   }
 }

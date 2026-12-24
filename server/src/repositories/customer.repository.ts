@@ -110,6 +110,23 @@ export async function companyExists(companyId: string) {
   return row !== null;
 }
 
+export async function findCustomerByIdForCompany(
+  companyId: string,
+  customerId: string,
+) {
+  return prisma.customer.findFirst({
+    where: {
+      id: customerId,
+      companyId,
+      deletedAt: null,
+    },
+    include: {
+      attributes: true,
+      consents: true,
+    },
+  });
+}
+
 export async function findListColumnDefinitions(companyId: string) {
   const listColumns = await prisma.companyListColumn.findMany({
     where: { companyId },

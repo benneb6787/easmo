@@ -13,6 +13,7 @@
  * 회사/사용자 PK를 바꾼 뒤에는 기존 `mock_*` 행이 남을 수 있음 — 필요 시 DB reset 후 시드.
  */
 import "dotenv/config";
+import { createHash } from "node:crypto";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
@@ -84,7 +85,6 @@ export const MOCK_KEYS_PARTNER = {
   userName: "박준호",
   userPasswordPlain: MOCK_KEYS.userPasswordPlain,
   customerCount: 50,
-  customerIdPrefix: "cust_partner",
   customerEmailDomain: "mail.partner.kr",
 } as const;
 
@@ -938,13 +938,18 @@ async function seedPartnerMemberUser() {
 type CustomerBulkTarget = {
   companyId: string;
   customerCount: number;
-  customerIdPrefix: string;
   customerEmailDomain: string;
   profile: CustomerSeedProfile;
 };
 
-function formatCustomerId(prefix: string, n: number) {
-  return `${prefix}_${padCustomerNo(n)}`;
+/** 시드용 `Customer.id` — 숫자만, 테넌트·순번에서 추측 불가 (재현 가능) */
+function seedOpaqueNumericCustomerId(companyId: string, n: number): string {
+  const digest = createHash("sha256")
+    .update(`easmo-customer-id:v1:${companyId}:${n}`)
+    .digest();
+  const mod = 900_000_000_000_000n;
+  const base = 100_000_000_000_000n;
+  return ((digest.readBigUInt64BE(0) % mod) + base).toString();
 }
 
 function buildCustomerCore(
@@ -1051,13 +1056,7 @@ async function refreshSparseCustomerAttributes(target: CustomerBulkTarget) {
 }
 
 async function seedCustomersBulk(target: CustomerBulkTarget, force: boolean) {
-  const {
-    companyId,
-    customerCount,
-    customerIdPrefix,
-    customerEmailDomain,
-    profile,
-  } = target;
+  const { companyId, customerCount, customerEmailDomain, profile } = target;
 
   const existing = await prisma.customer.count({ where: { companyId } });
   if (existing >= customerCount && !force) {
@@ -1087,7 +1086,7 @@ async function seedCustomersBulk(target: CustomerBulkTarget, force: boolean) {
 
     for (let i = 0; i < BATCH && offset + i < customerCount; i++) {
       const n = offset + i + 1;
-      const customerId = formatCustomerId(customerIdPrefix, n);
+      const customerId = seedOpaqueNumericCustomerId(companyId, n);
 
       customers.push(
         buildCustomerCore(n, profile, companyId, customerId, customerEmailDomain),
@@ -1138,7 +1137,6 @@ async function main() {
     {
       companyId: MOCK_KEYS.companyId,
       customerCount: MOCK_KEYS.customerCount,
-      customerIdPrefix: "cust_easmo",
       customerEmailDomain: "demo.easmo.kr",
       profile: "easmo",
     },
@@ -1151,7 +1149,6 @@ async function main() {
     {
       companyId: MOCK_KEYS_PARTNER.companyId,
       customerCount: MOCK_KEYS_PARTNER.customerCount,
-      customerIdPrefix: MOCK_KEYS_PARTNER.customerIdPrefix,
       customerEmailDomain: MOCK_KEYS_PARTNER.customerEmailDomain,
       profile: "partner",
     },
