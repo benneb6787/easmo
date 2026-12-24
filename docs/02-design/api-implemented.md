@@ -444,22 +444,35 @@ Cookie: easmo_session=…
 ### 성공 응답
 
 - HTTP `200`
-- `data.maxListColumns`: 선택 컬럼 상한 (`CompanyPolicy`, 기본 10). 식별자 고정 열(`customerIdentifierField`)은 상한에 포함하지 않음.
-- `data.fields[]`: `listSortOrder === null` → 미사용, 숫자 → `CompanyListColumn` 순서(0부터). 사용 중 필드가 앞에 정렬됨.
-- 식별자 고정 열은 **이 API에 없음**. 그리드 첫 열은 `GET /api/v1/customers`의 `columns[]`(`fixed: true`) 참고.
+- `data.maxListColumns`: 선택 컬럼 상한 (`CompanyPolicy`, 기본 10). 식별자 고정 열(`customerIdentifierField`)은 상한·`selectedListColumnCount`에 포함하지 않음.
+- `data.selectedListColumnCount`: 현재 노출 중인 선택 컬럼 수 (`isFixed` 제외). 컬럼 설정 UI 카운트 `selectedListColumnCount / maxListColumns`.
+- `data.fields[]`: `listSortOrder === null` → 미사용. 숫자면 목록 표시 순서(0부터). `isFixed === true`인 `customerIdentifierField`는 `CompanyListColumn`에 없어도 항상 `listSortOrder: 0`. 선택 컬럼은 DB `sortOrder + 1`. 사용 중 필드가 앞에 정렬됨.
+- `data.fields[].isFixed`: `CompanyPolicy.customerIdentifierField`와 같으면 `true` — `PUT` 본문·컬럼 설정 UI에서 해제 불가.
 
 ```json
 {
   "data": {
     "maxListColumns": 10,
+    "selectedListColumnCount": 1,
     "fields": [
+      {
+        "fieldKey": "companyCustomerId",
+        "label": "고객 ID",
+        "dataType": "TEXT",
+        "storageKind": "CORE",
+        "segmentable": false,
+        "listSortOrder": 0,
+        "isFixed": true,
+        "options": null
+      },
       {
         "fieldKey": "name",
         "label": "고객명",
         "dataType": "TEXT",
         "storageKind": "CORE",
         "segmentable": true,
-        "listSortOrder": 0,
+        "listSortOrder": 1,
+        "isFixed": false,
         "options": null
       },
       {
@@ -469,6 +482,7 @@ Cookie: easmo_session=…
         "storageKind": "CORE",
         "segmentable": true,
         "listSortOrder": null,
+        "isFixed": false,
         "options": null
       }
     ]
@@ -489,7 +503,7 @@ Cookie: easmo_session=…
 
 ## PUT `/api/v1/company/list-columns`
 
-고객 목록 그리드의 **선택 컬럼**(`CompanyListColumn`)을 저장한다. 식별자 고정 열은 정책·`GET /customers`가 담당하며 본 API 범위가 아니다. 시스템 예약 `fieldKey`(예: `id`)는 본문에 넣을 수 없다.
+고객 목록 그리드의 **선택 컬럼**(`CompanyListColumn`)을 저장한다. `CompanyPolicy.customerIdentifierField`·시스템 예약 `fieldKey`(예: `id`)는 본문에 넣을 수 없다.
 
 ### Body
 

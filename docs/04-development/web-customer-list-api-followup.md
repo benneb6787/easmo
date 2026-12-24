@@ -108,7 +108,20 @@ GET /api/v1/customers?filter=customerGrade:VIP,GOLD&filter=region:SEOUL
 3. [CustomerList.tsx](web/app/(main)/customers/_components/CustomerList.tsx) — 정렬·필터 변경 시 `pageIndex` 1로 리셋, 무한 스크롤 버퍼 초기화
 4. DataGrid 헤더 — `filterable`인 컬럼만 ENUM 옵션 선택 UI (`CompanyCustomerField.options`는 list-columns API 또는 columns 확장 시 옵션 제공 여부 확인)
 
-## 4. 목업 로그인·테넌트 (개발용)
+## 4. `GET /api/v1/company/list-columns` — `isFixed`
+
+컬럼 설정 UI용. `CompanyListColumn` DB에 없는 `customerIdentifierField`도 `fields[]`에 포함된다.
+
+| 필드 | 의미 |
+|------|------|
+| `maxListColumns` | 선택 컬럼 상한 (`isFixed` 제외) |
+| `selectedListColumnCount` | 현재 노출 중인 선택 컬럼 수 (`isFixed` 제외). UI `selectedListColumnCount / maxListColumns` |
+| `isFixed` | `true` = 식별 필드 — 설정 팝업에서 해제·드래그 비활성 |
+| `listSortOrder` | 식별 필드는 항상 `0`. 선택 컬럼은 DB `sortOrder + 1`. `null` = 미표시 |
+
+Web: `types/Company.ts` `ListColumnField.isFixed`, `lib/api/company.ts` 파서. `PUT` 본문 `fieldKeys`에는 식별 `fieldKey` 넣지 않음.
+
+## 5. 목업 로그인·테넌트 (개발용)
 
 시드 계정·회사 PK가 `mock_*` 없이 정리되었습니다. 로그인 샘플:
 
@@ -126,7 +139,7 @@ GET /api/v1/customers?filter=customerGrade:VIP,GOLD&filter=region:SEOUL
 
 DB에 예전 `mock_*` 회사/고객이 남아 있으면 `SEED_FORCE=1`로 해당 테넌트 고객 재생성 또는 migrate 후 전체 시드.
 
-## 5. 타입 호환 (당장 깨지지 않게)
+## 6. 타입 호환 (당장 깨지지 않게)
 
 `columns`에 새 필드를 추가만 하므로, web이 필드를 읽지 않으면 **기존 그리드는 동작**합니다. 다만:
 
