@@ -1,5 +1,5 @@
-import type { CustomersListResult } from "@/lib/api/customer";
-import type { CustomersList } from "@/types/Customer";
+import type { CustomerDetailResult, CustomersListResult } from "@/lib/api/customer";
+import type { CustomerInfo, CustomersList } from "@/types/Customer";
 
 export function mapCustomerList(data: CustomersListResult): CustomersList {
     return {
@@ -12,4 +12,8 @@ export function mapCustomerList(data: CustomersListResult): CustomersList {
         totalCount: data.totalCount,
         hasNextPage: data.hasNextPage,
     };
+}
+
+export function mapCustomerInfo(data: CustomerDetailResult): CustomerInfo {
+    return data;
 }

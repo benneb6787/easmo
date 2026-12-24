@@ -21,11 +21,21 @@ export type CustomersList = {
     hasNextPage: boolean;
 };
 
+export type CustomerInfo = {
+    id: string;
+} & Record<string, string>;
+
 export function emptyCustomersList(): CustomersList {
     return {
         columns: [],
         rows: [],
         totalCount: 0,
         hasNextPage: false,
+    };
+}
+
+export function emptyCustomerInfo(): CustomerInfo {
+    return {
+        id: "",
     };
 }

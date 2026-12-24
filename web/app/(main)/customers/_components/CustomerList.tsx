@@ -44,6 +44,7 @@ export default function CustomerList({
             />
             <CustomerTable 
                 customers={customers} 
+                listColumns={listColumns}
                 searchParams={searchParams}
                 isLoading={isLoading}
                 isLoadingMore={isLoadingMore}

@@ -5,6 +5,17 @@ export type ComboItem = {
     value: string;
 }
 
+type ComboProps = React.ComponentProps<typeof Select.Root> & {
+    items: Array<ComboItem>,
+    id?: string,
+    defaultCode?: string,
+    disabled?: boolean,
+    maxWidth?: string,
+    placeholder?: string,
+    popupMaxHeight?: string,
+    onChange?: (value: string) => void
+}
+
 export default function Combo({
     items = [],
     id,
@@ -13,16 +24,9 @@ export default function Combo({
     maxWidth = "100%",
     placeholder = "값을 선택하세요",
     popupMaxHeight = "300px",
+    onChange,
     ...props
-}: React.ComponentProps<typeof Select.Root> & {
-    items: Array<ComboItem>,
-    id?: string,
-    defaultCode?: string,
-    disabled?: boolean,
-    maxWidth?: string,
-    placeholder?: string,
-    popupMaxHeight?: string,
-}) {
+}: ComboProps) {
     return (
         <Flex 
             direction="column" 
@@ -35,7 +39,11 @@ export default function Combo({
                 disabled={disabled} 
                 {...props}
             >
-                <Select.Trigger id={id} placeholder={placeholder} />
+                <Select.Trigger 
+                    id={id} 
+                    placeholder={placeholder} 
+                    onChange={(event) => onChange?.(event.target.value)} 
+                />
                 <Select.Content 
                     position="popper" 
                     align="start" 

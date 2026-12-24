@@ -12,7 +12,6 @@ type CustomerListRowDto = {
     id: string;
 } & Record<string, string>;
 
-/** Express 파싱 결과. UI는 `mapCustomerList` 경유. */
 export type CustomersListResult = {
     columns: CustomerColumnDto[];
     rows: CustomerListRowDto[];
@@ -53,6 +52,38 @@ function parseCustomersList(json: unknown): CustomersListResult | null {
         totalCount: payload.meta.total,
         hasNextPage: payload.meta.hasNextPage,
     };
+}
+
+export type CustomerDetailResult = {
+    id: string;
+} & Record<string, string>;
+
+type CustomerDetailApiPayload = {
+    data: CustomerDetailResult;
+};
+
+function parseCustomerDetail(json: unknown): CustomerDetailResult | null {
+    if (typeof json !== "object" || json === null) {
+        return null;
+    }
+    const payload = json as CustomerDetailApiPayload;
+    const data = payload.data;
+    if (typeof data !== "object" || data === null || typeof data.id !== "string") {
+        return null;
+    }
+    return data;
+}
+
+export async function getCustomer(
+    customerId: string,
+    options?: RequestInit,
+): Promise<ApiResult<CustomerDetailResult>> {
+    const trimmed = customerId.trim();
+    return requestApi(
+        `/customers/${encodeURIComponent(trimmed)}`,
+        options,
+        parseCustomerDetail,
+    );
 }
 
 export async function getCustomers(
