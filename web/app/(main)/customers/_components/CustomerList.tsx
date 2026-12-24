@@ -27,16 +27,20 @@ export default function CustomerList({
         retryLoadMore, 
         errorMessage,
         searchParams,
-    } = useCustomerList(initialCustomers);
+        listColumns,
+        setListColumns,
+        setColumnFields,
+    } = useCustomerList(initialCustomers, columnFields);
 
-    console.log(columnFields);
     return (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 gap-2">
             <CustomerToolbar
                 totalCount={customers.totalCount}
                 searchKeyword={searchKeyword}
+                listColumns={listColumns}
                 onSearchKeywordChange={setSearchKeyword}
-                // fieldPopup={fieldPopup}
+                onColumnFieldsChange={setColumnFields}
+                onListColumnsChange={setListColumns}
             />
             <CustomerTable 
                 customers={customers} 
