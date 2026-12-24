@@ -12,6 +12,7 @@ export default function Popover({
     content,
     width = "360px",
     height,
+    maxHeight,
     tooltip,
     children,
     open,
@@ -22,6 +23,7 @@ export default function Popover({
     content?: React.ReactNode;
     width?: string;
     height?: string;
+    maxHeight?: string;
     tooltip?: string;
     children: React.ReactNode;
 }) {
@@ -73,7 +75,7 @@ export default function Popover({
             ) : (
                 trigger
             )}
-            <PopoverPrimitive.Content width={width} height={height} size="1">
+            <PopoverPrimitive.Content width={width} height={height} maxHeight={maxHeight} size="1">
                 {content}
             </PopoverPrimitive.Content>
         </PopoverPrimitive.Root>

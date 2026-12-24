@@ -444,22 +444,35 @@ Cookie: easmo_session=…
 ### 성공 응답
 
 - HTTP `200`
-- `data.maxListColumns`: 선택 컬럼 상한 (`CompanyPolicy`, 기본 10). 식별자 고정 열(`customerIdentifierField`)은 상한에 포함하지 않음.
-- `data.fields[]`: `listSortOrder === null` → 미사용, 숫자 → `CompanyListColumn` 순서(0부터). 사용 중 필드가 앞에 정렬됨.
-- 식별자 고정 열은 **이 API에 없음**. 그리드 첫 열은 `GET /api/v1/customers`의 `columns[]`(`fixed: true`) 참고.
+- `data.maxListColumns`: 선택 컬럼 상한 (`CompanyPolicy`, 기본 10). 식별자 고정 열(`customerIdentifierField`)은 상한·`selectedListColumnCount`에 포함하지 않음.
+- `data.selectedListColumnCount`: 현재 노출 중인 선택 컬럼 수 (`isFixed` 제외). 컬럼 설정 UI 카운트 `selectedListColumnCount / maxListColumns`.
+- `data.fields[]`: `listSortOrder === null` → 미사용. 숫자면 목록 표시 순서(0부터). `isFixed === true`인 `customerIdentifierField`는 `CompanyListColumn`에 없어도 항상 `listSortOrder: 0`. 선택 컬럼은 DB `sortOrder + 1`. 사용 중 필드가 앞에 정렬됨.
+- `data.fields[].isFixed`: `CompanyPolicy.customerIdentifierField`와 같으면 `true` — `PUT` 본문·컬럼 설정 UI에서 해제 불가.
 
 ```json
 {
   "data": {
     "maxListColumns": 10,
+    "selectedListColumnCount": 1,
     "fields": [
+      {
+        "fieldKey": "companyCustomerId",
+        "label": "고객 ID",
+        "dataType": "TEXT",
+        "storageKind": "CORE",
+        "segmentable": false,
+        "listSortOrder": 0,
+        "isFixed": true,
+        "options": null
+      },
       {
         "fieldKey": "name",
         "label": "고객명",
         "dataType": "TEXT",
         "storageKind": "CORE",
         "segmentable": true,
-        "listSortOrder": 0,
+        "listSortOrder": 1,
+        "isFixed": false,
         "options": null
       },
       {
@@ -469,6 +482,7 @@ Cookie: easmo_session=…
         "storageKind": "CORE",
         "segmentable": true,
         "listSortOrder": null,
+        "isFixed": false,
         "options": null
       }
     ]
@@ -489,7 +503,7 @@ Cookie: easmo_session=…
 
 ## PUT `/api/v1/company/list-columns`
 
-고객 목록 그리드의 **선택 컬럼**(`CompanyListColumn`)을 저장한다. 식별자 고정 열은 정책·`GET /customers`가 담당하며 본 API 범위가 아니다. 시스템 예약 `fieldKey`(예: `id`)는 본문에 넣을 수 없다.
+고객 목록 그리드의 **선택 컬럼**(`CompanyListColumn`)을 저장한다. `CompanyPolicy.customerIdentifierField`·시스템 예약 `fieldKey`(예: `id`)는 본문에 넣을 수 없다.
 
 ### Body
 
@@ -525,16 +539,23 @@ Cookie: easmo_session=…
 | 400 | `40000005` | 정의되지 않은 fieldKey입니다. | `CompanyCustomerField`에 없음 |
 | 400 | `40000006` | fieldKey가 중복되었습니다. | 중복 `fieldKey` |
 | 400 | `40000007` | 목록 컬럼 개수가 허용 상한을 초과했습니다. | `fieldKeys.length > maxListColumns` |
+| 403 | `43000001` | 회사 관리자만 이 작업을 수행할 수 있습니다. | `CompanyUser.role !== COMPANY_ADMIN` |
 | 404 | `44000001` | 회사를 찾을 수 없습니다. | 무효 `companyId` |
 | 500 | `50000004` | 목록 컬럼 저장에 실패했습니다. | 기타 서버 오류 |
 
 ### 구현 위치
 
-Web: `web/lib/api/company.ts` → `updateCompanyListColumns`
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/company.routes.ts` — `PUT`에 `requireCompanyAdmin` |
+| 미들웨어 | `server/src/middleware/require-company-admin.ts` |
+| Web | `web/lib/api/company.ts` → `updateCompanyListColumns` |
 
 ### 인증·권한 (현재)
 
-세션 쿠키 필수. 목표 명세: 변경 `COMPANY_ADMIN` (미구현).
+- 세션 쿠키 필수 (`sessionContext`).
+- **변경(`PUT`)**: 활성 회사 `CompanyUser.role === COMPANY_ADMIN`만 허용 (`requireCompanyAdmin`).
+- **조회(`GET`)**: 로그인한 회사 소속 사용자(`MEMBER` 포함) 허용.
 
 ---
 

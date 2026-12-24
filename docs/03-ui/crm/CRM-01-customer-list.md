@@ -122,6 +122,7 @@
 
 ### 3.5 컬럼 설정
 - 회사 관리자가 `CompanyListColumn`으로 표시할 **fieldKey** 선택·순서 변경
+- 상한 표시: `GET /api/v1/company/list-columns`의 `selectedListColumnCount / maxListColumns` (식별자 고정 열 `isFixed`는 카운트·상한 모두 제외)
 - 선택 가능 필드는 `CompanyCustomerField`에 정의된 항목만
 - 소속 사용자에게 동일한 컬럼 설정 적용
 - 필드 라벨·ENUM 표시문구는 ADM-04 고객 필드 정의에서 관리

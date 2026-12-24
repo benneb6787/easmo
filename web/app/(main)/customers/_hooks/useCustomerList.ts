@@ -1,6 +1,7 @@
 import type { ApiResult } from "@/lib/api/result";
 import { apiFail } from "@/lib/api/result";
 import type { CustomerListQuery, CustomersList } from "@/types/Customer";
+import type { CompanyListColumnsData, ListColumnField } from "@/types/Company";
 import { useDebounce } from "@/hooks/useDebounce";
 import { emptyCustomersList } from "@/types/Customer";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -31,7 +32,10 @@ const fetchCustomers = async (
     }
 };
 
-export const useCustomerList = (initialCustomers: CustomersList) => {
+export const useCustomerList = (
+    initialCustomers: CustomersList,
+    initialColumnFields: CompanyListColumnsData,
+) => {
     const [searchParams, setSearchParams] = useState({
         search: "",
         pageIndex: 1,
@@ -48,6 +52,9 @@ export const useCustomerList = (initialCustomers: CustomersList) => {
 
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+
+    const [listColumns, setListColumns] = useState<CompanyListColumnsData>(initialColumnFields);
+    const [columnFields, setColumnFields] = useState(initialColumnFields.fields.filter(field => field.listSortOrder !== null));
 
     const loadMore = useCallback(() => {
         if(!customers.hasNextPage || isLoading || isLoadingMore || loadMoreError) return;
@@ -154,8 +161,11 @@ export const useCustomerList = (initialCustomers: CustomersList) => {
         return () => {
             controller.abort();
         };
-    }, [searchParams]);
+    }, [searchParams, columnFields]);
     
+    useEffect(() => {
+        setListColumns(initialColumnFields);
+    }, [initialColumnFields]);
 
     return {
         customers,
@@ -168,5 +178,8 @@ export const useCustomerList = (initialCustomers: CustomersList) => {
         retryLoadMore,
         errorMessage,
         searchParams,
+        listColumns,
+        setListColumns,
+        setColumnFields,        
     }
 }
