@@ -1,6 +1,6 @@
 import { requestApi } from "./request";
 import type { ApiResult } from "./result";
-import type { ListColumnField, ListColumnFieldOption, CompanyListColumnsData } from "@/types/Company";
+import type { ListColumnField, ListColumnFieldOption, CompanyListColumnsData, CompanyListColumnsUpdatePayload } from "@/types/Company";
 
 function parseListColumnField(raw: unknown): ListColumnField | null {
     if (typeof raw !== "object" || raw === null) {
@@ -13,8 +13,9 @@ function parseListColumnField(raw: unknown): ListColumnField | null {
         typeof o.dataType !== "string" ||
         typeof o.storageKind !== "string" ||
         typeof o.segmentable !== "boolean" ||
+        typeof o.isFixed !== "boolean" ||
         (o.listSortOrder !== null && typeof o.listSortOrder !== "number") ||
-        !Array.isArray(o.options)
+        (o.options !== null && !Array.isArray(o.options))
     ) {
         return null;
     }
@@ -41,6 +42,7 @@ function parseListColumnField(raw: unknown): ListColumnField | null {
         storageKind: o.storageKind,
         segmentable: o.segmentable,
         listSortOrder: o.listSortOrder as number | null,
+        isFixed: o.isFixed,
         options,
     };
 }
@@ -58,7 +60,8 @@ function parseCompanyListColumnsPayload(json: unknown): CompanyListColumnsData |
     const d = data as Record<string, unknown>;
     if (
         !Array.isArray(d.fields) ||
-        typeof d.maxListColumns !== "number"
+        typeof d.maxListColumns !== "number" ||
+        typeof d.selectedListColumnCount !== "number"
     ) {
         return null;
     }
@@ -72,6 +75,7 @@ function parseCompanyListColumnsPayload(json: unknown): CompanyListColumnsData |
     }
     return {
         maxListColumns: d.maxListColumns,
+        selectedListColumnCount: d.selectedListColumnCount,
         fields,
     };
 }
@@ -91,12 +95,12 @@ export async function getCompanyListColumns(): Promise<ApiResult<CompanyListColu
     );
 }
 
-export async function updateCompanyListColumns(fieldKeys: string[]): Promise<ApiResult<CompanyListColumnsData>> {
+export async function postCompanyListColumns(payload: CompanyListColumnsUpdatePayload): Promise<ApiResult<CompanyListColumnsData>> {
     return requestApi(
         "/company/list-columns", 
         {
             method: "PUT",
-            body: JSON.stringify({ fieldKeys }),
+            body: JSON.stringify(payload),
         },
         parseCompanyListColumnsPayload
     );

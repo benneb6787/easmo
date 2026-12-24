@@ -14,8 +14,8 @@ export default function Dialog({
     children,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root> & {
-    title: string,
-    description: string,
+    title?: string,
+    description?: string,
     confirmText?: string,
     cancelText?: string,
     content?: React.ReactNode,

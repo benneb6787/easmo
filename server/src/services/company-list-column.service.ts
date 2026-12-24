@@ -8,6 +8,7 @@ import {
   findCompanyListColumns,
   replaceCompanyListColumns,
 } from "../repositories/company-list-column.repository.js";
+import { findCompanyPolicy } from "../repositories/company-policy.repository.js";
 import { getCompanyMaxListColumns } from "./company-policy.service.js";
 
 type FieldOption = { code: string; label: string };
@@ -18,14 +19,25 @@ export type CompanyListColumnFieldDto = {
   dataType: string;
   storageKind: string;
   segmentable: boolean;
-  /** 목록 헤더에 사용 중이면 0부터의 순서, 미사용이면 `null` */
+  /**
+   * 목록 헤더 표시 순서. `null`이면 미사용.
+   * `CompanyPolicy.customerIdentifierField`는 DB `CompanyListColumn`에 없어도 항상 `0`.
+   * 선택 컬럼은 식별자 다음이므로 DB `sortOrder + 1`.
+   */
   listSortOrder: number | null;
+  /** `true` = `customerIdentifierField` — 컬럼 설정에서 해제·순서 변경 불가 */
+  isFixed: boolean;
   options: FieldOption[] | null;
 };
 
 export type GetCompanyListColumnsResult = {
-  /** 선택 컬럼(`CompanyListColumn`) 최대 개수. 고정 `id` 제외. 읽기 전용(시스템 관리자만 변경) */
+  /** 선택 컬럼(`CompanyListColumn`) 최대 개수. 식별자 고정 열 제외. 읽기 전용(시스템 관리자만 변경) */
   maxListColumns: number;
+  /**
+   * 현재 목록에 노출 중인 선택 컬럼 개수 (`CompanyListColumn` 건수).
+   * `customerIdentifierField` 등 `isFixed` 열은 포함하지 않음.
+   */
+  selectedListColumnCount: number;
   fields: CompanyListColumnFieldDto[];
 };
 
@@ -57,25 +69,44 @@ export async function getCompanyListColumns(
     throw new ApiError(ApiErrors44.companyNotFound);
   }
 
-  const [fieldDefs, listColumns, maxListColumns] = await Promise.all([
+  const [fieldDefs, listColumns, maxListColumns, policy] = await Promise.all([
     findCompanyCustomerFields(companyId),
     findCompanyListColumns(companyId),
     getCompanyMaxListColumns(companyId),
+    findCompanyPolicy(companyId),
   ]);
 
+  const identifierFieldKey = policy?.customerIdentifierField?.trim() ?? "";
   const sortOrderByFieldKey = new Map(
-    listColumns.map((col) => [col.fieldKey, col.sortOrder]),
+    listColumns
+      .filter((col) => col.fieldKey !== identifierFieldKey)
+      .map((col) => [col.fieldKey, col.sortOrder]),
   );
 
-  const fields: CompanyListColumnFieldDto[] = fieldDefs.map((def) => ({
-    fieldKey: def.fieldKey,
-    label: def.label,
-    dataType: def.dataType,
-    storageKind: def.storageKind,
-    segmentable: def.segmentable,
-    listSortOrder: sortOrderByFieldKey.get(def.fieldKey) ?? null,
-    options: parseFieldOptions(def.options),
-  }));
+  const fields: CompanyListColumnFieldDto[] = fieldDefs.map((def) => {
+    const isFixed =
+      identifierFieldKey !== "" && def.fieldKey === identifierFieldKey;
+    const storedOrder = sortOrderByFieldKey.get(def.fieldKey);
+    let listSortOrder: number | null;
+    if (isFixed) {
+      listSortOrder = 0;
+    } else if (storedOrder !== undefined) {
+      listSortOrder = storedOrder + 1;
+    } else {
+      listSortOrder = null;
+    }
+
+    return {
+      fieldKey: def.fieldKey,
+      label: def.label,
+      dataType: def.dataType,
+      storageKind: def.storageKind,
+      segmentable: def.segmentable,
+      listSortOrder,
+      isFixed,
+      options: parseFieldOptions(def.options),
+    };
+  });
 
   fields.sort((a, b) => {
     const aOrder = a.listSortOrder;
@@ -92,8 +123,13 @@ export async function getCompanyListColumns(
     return a.label.localeCompare(b.label, "ko");
   });
 
+  const selectedListColumnCount = fields.filter(
+    (field) => field.listSortOrder !== null && !field.isFixed,
+  ).length;
+
   return {
     maxListColumns,
+    selectedListColumnCount,
     fields,
   };
 }
@@ -129,8 +165,14 @@ export async function updateCompanyListColumns(
     throw new ApiError(ApiErrors44.companyNotFound);
   }
 
+  const policy = await findCompanyPolicy(companyId);
+  const identifierFieldKey = policy?.customerIdentifierField?.trim() ?? "";
+
   for (const key of fieldKeys) {
     if (isCustomerListFixedFieldKey(key)) {
+      throw new ApiError(ApiErrors40.listColumnFixedFieldNotAllowed);
+    }
+    if (identifierFieldKey !== "" && key === identifierFieldKey) {
       throw new ApiError(ApiErrors40.listColumnFixedFieldNotAllowed);
     }
   }
