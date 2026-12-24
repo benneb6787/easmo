@@ -539,16 +539,23 @@ Cookie: easmo_session=…
 | 400 | `40000005` | 정의되지 않은 fieldKey입니다. | `CompanyCustomerField`에 없음 |
 | 400 | `40000006` | fieldKey가 중복되었습니다. | 중복 `fieldKey` |
 | 400 | `40000007` | 목록 컬럼 개수가 허용 상한을 초과했습니다. | `fieldKeys.length > maxListColumns` |
+| 403 | `43000001` | 회사 관리자만 이 작업을 수행할 수 있습니다. | `CompanyUser.role !== COMPANY_ADMIN` |
 | 404 | `44000001` | 회사를 찾을 수 없습니다. | 무효 `companyId` |
 | 500 | `50000004` | 목록 컬럼 저장에 실패했습니다. | 기타 서버 오류 |
 
 ### 구현 위치
 
-Web: `web/lib/api/company.ts` → `updateCompanyListColumns`
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/company.routes.ts` — `PUT`에 `requireCompanyAdmin` |
+| 미들웨어 | `server/src/middleware/require-company-admin.ts` |
+| Web | `web/lib/api/company.ts` → `updateCompanyListColumns` |
 
 ### 인증·권한 (현재)
 
-세션 쿠키 필수. 목표 명세: 변경 `COMPANY_ADMIN` (미구현).
+- 세션 쿠키 필수 (`sessionContext`).
+- **변경(`PUT`)**: 활성 회사 `CompanyUser.role === COMPANY_ADMIN`만 허용 (`requireCompanyAdmin`).
+- **조회(`GET`)**: 로그인한 회사 소속 사용자(`MEMBER` 포함) 허용.
 
 ---
 

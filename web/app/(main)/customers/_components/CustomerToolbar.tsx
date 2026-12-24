@@ -6,8 +6,20 @@ import FileUploadPopup from "./FileUploadPopup";
 import SettingColumnContext from "./SettingColumnContext";
 import AddCustomerContext from "./AddCustomerContext";
 import { formatNumber } from "@/utils/number";
-import { useState } from "react";
+import { useState, useContext } from "react";
 import type { CompanyListColumnsData, ListColumnField } from "@/types/Company";
+import { AppSessionContext } from "@/context/AppSessionProvider";
+import type { AppSession } from "@/types/AppSession";
+import type { WorkspaceRole } from "@/types/Membership";
+
+type CustomerToolbarProps = {
+    totalCount: number;
+    searchKeyword: string;
+    listColumns: CompanyListColumnsData;
+    onSearchKeywordChange: (value: string) => void;
+    onColumnFieldsChange: (fieldList: ListColumnField[]) => void;
+    onListColumnsChange: (listColumns: CompanyListColumnsData) => void;
+}
 
 export default function CustomerToolbar({
     totalCount,
@@ -16,14 +28,32 @@ export default function CustomerToolbar({
     onSearchKeywordChange,
     onColumnFieldsChange,
     onListColumnsChange,
-}: {
-    totalCount: number;
-    searchKeyword: string;
-    listColumns: CompanyListColumnsData;
-    onSearchKeywordChange: (value: string) => void;
-    onColumnFieldsChange: (fieldList: ListColumnField[]) => void;
-    onListColumnsChange: (listColumns: CompanyListColumnsData) => void;
-}) {
+}: CustomerToolbarProps) {
+    const appSession = useContext(AppSessionContext);
+    if(!appSession) {
+        return null;
+    }
+
+    return <CustomerToolbarContent 
+        session={appSession}
+        totalCount={totalCount}
+        searchKeyword={searchKeyword}
+        listColumns={listColumns}
+        onSearchKeywordChange={onSearchKeywordChange}
+        onColumnFieldsChange={onColumnFieldsChange}
+        onListColumnsChange={onListColumnsChange}
+    />;
+}
+
+export function CustomerToolbarContent({
+    session,
+    totalCount,
+    searchKeyword,
+    listColumns,
+    onSearchKeywordChange,
+    onColumnFieldsChange,
+    onListColumnsChange,
+}: CustomerToolbarProps & { session: AppSession }) {
     const [openFieldPopup, setOpenFieldPopup] = useState(false);
     const [openCustomerPopup, setOpenCustomerPopup] = useState(false);
     const [openFileUploadPopup, setOpenFileUploadPopup] = useState(false);
@@ -42,6 +72,8 @@ export default function CustomerToolbar({
         setOpenFileUploadPopup(false);
     }
 
+    const isCompanyAdmin = session.membershipInfo.role === "COMPANY_ADMIN";
+    
     return (
         <div className={[
             "flex flex-col gap-2 shrink-0",
@@ -52,13 +84,17 @@ export default function CustomerToolbar({
                     고객수: {formatNumber(totalCount)}명
                 </div>
                 <div className="flex gap-2 flex-row justify-end">
-                    <SettingColumnContext
-                        open={openSettingColumnContext}
-                        onOpenChange={setOpenSettingColumnContext}
-                        listColumns={listColumns}
-                        onColumnFieldsChange={onColumnFieldsChange}
-                        onListColumnsChange={onListColumnsChange}
-                    />
+                    {
+                        isCompanyAdmin && (
+                            <SettingColumnContext
+                                open={openSettingColumnContext}
+                                onOpenChange={setOpenSettingColumnContext}
+                                listColumns={listColumns}
+                                onColumnFieldsChange={onColumnFieldsChange}
+                                onListColumnsChange={onListColumnsChange}
+                            />
+                        )
+                    }
                     <AddCustomerContext
                         open={openFieldPopup}
                         onOpenChange={setOpenFieldPopup}

@@ -124,6 +124,15 @@ export const ApiErrors41 = {
   },
 } as const satisfies Record<string, ApiErrorDefinition>;
 
+/** 권한 없음 — prefix `43` */
+export const ApiErrors43 = {
+  companyAdminRequired: {
+    code: "43000001",
+    message: "회사 관리자만 이 작업을 수행할 수 있습니다.",
+    httpStatus: 403,
+  },
+} as const satisfies Record<string, ApiErrorDefinition>;
+
 /** 리소스 없음 — prefix `44` */
 export const ApiErrors44 = {
   companyNotFound: {
@@ -180,6 +189,7 @@ export const ApiErrors50 = {
 export const ApiErrorCatalog = {
   ...ApiErrors40,
   ...ApiErrors41,
+  ...ApiErrors43,
   ...ApiErrors44,
   ...ApiErrors50,
 } as const;

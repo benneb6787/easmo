@@ -100,6 +100,8 @@
 
 `PUT` body: `{ "fieldKeys": ["name", "…"] }` — 배열 순서가 선택 컬럼 순서. 시스템 예약 `fieldKey`(예: `id`)·미정의 `fieldKey`·중복 불가. `fieldKeys.length`는 `maxListColumns` 이하여야 함. 빈 배열이면 선택 컬럼 없음(식별자 열만 표시).
 
+`PUT`은 **회사 관리자**(`CompanyUser.role === COMPANY_ADMIN`)만 허용. `GET`은 소속 사용자 전원(MEMBER 포함).
+
 ### 3.2 고객 목록 응답 (표시값)
 
 `GET /api/v1/customers` 성공 시 `data` 예시:
