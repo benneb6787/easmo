@@ -51,7 +51,7 @@ server 목록 API·목업 시드가 고객 식별자·목록 합의(플랜 v3) �
     ],
     "rows": [
       {
-        "id": "cust_easmo_000001",
+        "id": "560299192940260",
         "companyCustomerId": "EASM-000001",
         "name": "김민준",
         "email": "contact.000001@demo.easmo.kr",

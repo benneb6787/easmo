@@ -16,6 +16,7 @@
 | ✅ | GET | `/api/v1/auth/me` | 내 정보·역할·권한·활성 회사 |
 | ✅ | PATCH | `/api/v1/auth/password` | 비밀번호 변경 (세션 필수) |
 | ✅ | GET | `/api/v1/customers` | 회사별 고객 목록 (컬럼·표시값·페이지) |
+| ✅ | GET | `/api/v1/customers/:id` | 고객 상세 (flat raw, 값 있는 fieldKey만) |
 | ✅ | GET | `/api/v1/company/list-columns` | 목록용 전체 필드 + 사용 중 컬럼 순서 |
 | ✅ | PUT | `/api/v1/company/list-columns` | 목록 헤더 노출 컬럼 저장 |
 | ✅ | PATCH | `/api/v1/admin/companies/:companyId/policy` | 회사별 목록 컬럼 상한(`maxListColumns`) 설정 |
@@ -330,7 +331,7 @@ Cookie: easmo_session=…
     ],
     "rows": [
       {
-        "id": "mock_cust_000001",
+        "id": "560299192940260",
         "name": "고객 1",
         "email": "customer1@demo.easmo.kr",
         "newCustomerVisit": "신규",
@@ -372,6 +373,73 @@ Cookie: easmo_session=…
 
 - `columns` 첫 항목은 시스템 컬럼 **`id`** (고객 PK). `rows[].id`와 DataGrid `dataField: "id"`로 매핑.
 - 화면 **총 고객 수**는 `meta.total` (검색·필터·`status` 조건 반영). 무한 스크롤은 `meta.hasNextPage`. Web BFF `/api/customers` → `data.totalCount` + `data.hasNextPage`.
+
+---
+
+## GET `/api/v1/customers/:id`
+
+회사에 정의된 `CompanyCustomerField` 기준으로 고객 **저장값(raw)** 을 flat 객체로 반환한다. 회사에 정의된 필드 중 **값이 있는** `fieldKey`만 포함하며, ENUM·동의(`CONSENT`)는 **code** 문자열(`OPT_IN` 등)이다. 논리 삭제(`deletedAt` 설정) 고객은 404.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/customers.routes.ts` |
+| Controller | `server/src/controllers/customer.controller.ts` → `getCustomer` |
+| Service | `server/src/services/customer-detail.service.ts` |
+| Repository | `server/src/repositories/customer.repository.ts` → `findCustomerByIdForCompany` |
+| 미들웨어 | `server/src/middleware/session-context.ts` (`sessionContext`) |
+| Web API 클라이언트 | `web/lib/api/customer.ts` → `getCustomer` |
+
+### 요청
+
+#### Path parameters
+
+| 이름 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `id` | **예** | string | 고객 PK (`Customer.id`) |
+
+#### 예시
+
+```http
+GET /api/v1/customers/560299192940260
+Cookie: easmo_session=…
+```
+
+### 성공 응답
+
+- HTTP `200`
+- 본문: `{ "data": { "id", …fieldKey } }` — 값이 없는 필드는 키 생략
+
+```json
+{
+  "data": {
+    "id": "560299192940260",
+    "companyCustomerId": "EASM-000001",
+    "name": "김OO",
+    "customerGrade": "GOLD",
+    "region": "SEOUL"
+  }
+}
+```
+
+> **명세 차이**: [api-spec §3](./api-spec.md) 목표는 필드별 `raw`·`display` 분리·동의 이력 등. **현재 구현**은 편집 폼 연동용 **flat raw**만 반환한다.
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 401 | `41000003` | 로그인이 필요합니다. | 세션 쿠키 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조 토큰 |
+| 400 | `40000002` | 회사 컨텍스트가 없습니다. | 컨트롤러 방어 |
+| 404 | `44000001` | 회사를 찾을 수 없습니다. | 세션 `companyId`에 회사 없음 |
+| 404 | `44000002` | 고객을 찾을 수 없습니다. | 무효 `id`, 타 회사, 논리 삭제 |
+| 500 | `50000009` | 고객 상세 조회에 실패했습니다. | 기타 서버 오류 |
+
+### 인증·권한 (현재)
+
+- 테넌트: 세션 `companyId` only (`sessionContext`).
+- 목표 권한: `MEMBER` \| `COMPANY_ADMIN` — 역할 검증 미구현.
 
 ---
 
