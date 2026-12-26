@@ -35,7 +35,7 @@ export default function PasswordForm() {
             } else if (state.errorCode === "40000011") {
                 confirmPasswordRef.current?.focus();
             }
-            addToast({ message: state.message, type: "error" });
+            addToast({ message: state.errorMessage, type: "error" });
         } else if (state?.ok === true) {
             setCurrentPassword("");
             setNewPassword("");

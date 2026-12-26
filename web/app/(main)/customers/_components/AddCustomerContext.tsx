@@ -1,20 +1,24 @@
 import Popover from "@/components/ui/Popover";
 import Button from "@/components/ui/Button";
 import { UserPlusIcon, UploadIcon } from "lucide-react";
-
+import { useRouter } from "next/navigation";
 type AddCustomerContextProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     openFileUploadPopup: () => void;
-    openCustomerPopup: () => void;
 }
 
 export default function AddCustomerContext({
     open,
     onOpenChange,
     openFileUploadPopup,
-    openCustomerPopup,
 }: AddCustomerContextProps) {
+    const router = useRouter();
+
+    const handleAddCustomer = () => {
+        router.push("/customers/new");
+    }
+
     return (
         <Popover
             width="140px"
@@ -39,7 +43,7 @@ export default function AddCustomerContext({
                         size="sm" 
                         align="left" 
                         className="border-none"
-                        onClick={openCustomerPopup}
+                        onClick={handleAddCustomer}
                     >
                         <UserPlusIcon />
                         고객 추가

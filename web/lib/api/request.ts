@@ -28,7 +28,12 @@ export async function requestApi<TData>(
     try {
         const o = options ?? {};
         const headers = new Headers(o.headers);
-        if (o.method === "POST" || o.method === "PUT" || o.method === "PATCH") {
+        if (
+            o.method === "POST"
+            || o.method === "PUT"
+            || o.method === "PATCH"
+            || o.method === "DELETE"
+        ) {
             headers.set("Content-Type", "application/json");
         }
 
