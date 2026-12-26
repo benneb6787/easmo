@@ -1,10 +1,17 @@
 import {
+  ConsentStatus,
   FieldStorageKind,
   type CompanyCustomerField,
-  type CustomerStatus,
+  type ConsentChannel,
+  CustomerStatus,
   Prisma,
 } from "../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
+import type {
+  CustomerAttributeWrite,
+  CustomerConsentWrite,
+  CustomerCoreWrite,
+} from "../services/customer-field-write.js";
 
 export type CustomerEnumFilter = {
   fieldKey: string;
@@ -80,6 +87,21 @@ function buildWhere(filters: CustomerListFilters): Prisma.CustomerWhereInput {
   return { AND: [base, ...attributeFilters] };
 }
 
+const CUSTOMER_LIST_ID_TIEBREAKER: Prisma.CustomerOrderByWithRelationInput = {
+  id: "asc",
+};
+
+/** OFFSET 페이지네이션 안정성 — 동률 시 항상 id 오름차순 */
+function orderByWithIdTieBreaker(
+  primary: Prisma.CustomerOrderByWithRelationInput,
+): Prisma.CustomerOrderByWithRelationInput[] {
+  return [primary, CUSTOMER_LIST_ID_TIEBREAKER];
+}
+
+function defaultCustomerListOrderBy(): Prisma.CustomerOrderByWithRelationInput[] {
+  return orderByWithIdTieBreaker({ createdAt: "desc" });
+}
+
 function resolveCoreOrderBy(
   sort: CustomerListSortSpec,
 ): Prisma.CustomerOrderByWithRelationInput | null {
@@ -127,6 +149,229 @@ export async function findCustomerByIdForCompany(
   });
 }
 
+export async function findActiveCustomerIdsForCompany(
+  companyId: string,
+  customerIds: string[],
+) {
+  if (customerIds.length === 0) {
+    return [];
+  }
+  const rows = await prisma.customer.findMany({
+    where: {
+      companyId,
+      id: { in: customerIds },
+      deletedAt: null,
+    },
+    select: { id: true },
+  });
+  return rows.map((r) => r.id);
+}
+
+export async function softDeleteCustomersForCompany(
+  companyId: string,
+  customerIds: string[],
+) {
+  if (customerIds.length === 0) {
+    return;
+  }
+  const now = new Date();
+  await prisma.customer.updateMany({
+    where: {
+      companyId,
+      id: { in: customerIds },
+      deletedAt: null,
+    },
+    data: {
+      deletedAt: now,
+      status: CustomerStatus.DELETED,
+    },
+  });
+}
+
+export async function findCustomerByExternalIdForCompany(
+  companyId: string,
+  externalId: string,
+  excludeCustomerId?: string,
+) {
+  return prisma.customer.findFirst({
+    where: {
+      companyId,
+      externalId,
+      deletedAt: null,
+      ...(excludeCustomerId ? { id: { not: excludeCustomerId } } : {}),
+    },
+    select: { id: true },
+  });
+}
+
+export async function createCustomerWithRelations(input: {
+  companyId: string;
+  customerId: string;
+  externalId: string;
+  core: Required<Pick<CustomerCoreWrite, "name">> &
+    Pick<CustomerCoreWrite, "email" | "phone">;
+  attributes: CustomerAttributeWrite[];
+  consents: CustomerConsentWrite[];
+}) {
+  const { companyId, customerId, externalId, core, attributes, consents } =
+    input;
+  const now = new Date();
+
+  await prisma.$transaction(async (tx) => {
+    await tx.customer.create({
+      data: {
+        id: customerId,
+        companyId,
+        externalId,
+        name: core.name,
+        email: core.email ?? null,
+        phone: core.phone ?? null,
+      },
+    });
+
+    if (attributes.length > 0) {
+      await tx.customerAttribute.createMany({
+        data: attributes.map((a) => ({
+          companyId,
+          customerId,
+          key: a.key,
+          value: a.value,
+        })),
+      });
+    }
+
+    for (const c of consents) {
+      await tx.customerConsent.create({
+        data: consentCreateData(companyId, customerId, c, now),
+      });
+    }
+  });
+}
+
+export async function updateCustomerWithRelations(input: {
+  companyId: string;
+  customerId: string;
+  externalId: string;
+  corePatch: CustomerCoreWrite;
+  attributes: CustomerAttributeWrite[];
+  attributeKeysToDelete: string[];
+  consents: CustomerConsentWrite[];
+  existingConsents: Array<{
+    channel: ConsentChannel;
+    status: ConsentStatus;
+  }>;
+}) {
+  const {
+    companyId,
+    customerId,
+    externalId,
+    corePatch,
+    attributes,
+    attributeKeysToDelete,
+    consents,
+    existingConsents,
+  } = input;
+  const now = new Date();
+  const existingByChannel = new Map(
+    existingConsents.map((c) => [c.channel, c.status] as const),
+  );
+
+  await prisma.$transaction(async (tx) => {
+    const customerData: Prisma.CustomerUpdateInput = {
+      externalId,
+    };
+    if (corePatch.name !== undefined) {
+      customerData.name = corePatch.name;
+    }
+    if (corePatch.email !== undefined) {
+      customerData.email = corePatch.email;
+    }
+    if (corePatch.phone !== undefined) {
+      customerData.phone = corePatch.phone;
+    }
+
+    await tx.customer.update({
+      where: { id: customerId },
+      data: customerData,
+    });
+
+    if (attributeKeysToDelete.length > 0) {
+      await tx.customerAttribute.deleteMany({
+        where: {
+          customerId,
+          companyId,
+          key: { in: attributeKeysToDelete },
+        },
+      });
+    }
+
+    for (const attr of attributes) {
+      await tx.customerAttribute.upsert({
+        where: {
+          customerId_key: { customerId, key: attr.key },
+        },
+        create: {
+          companyId,
+          customerId,
+          key: attr.key,
+          value: attr.value,
+        },
+        update: { value: attr.value },
+      });
+    }
+
+    for (const c of consents) {
+      const prev = existingByChannel.get(c.channel);
+      if (prev === c.status) {
+        continue;
+      }
+      await tx.customerConsent.upsert({
+        where: {
+          customerId_channel: { customerId, channel: c.channel },
+        },
+        create: consentCreateData(companyId, customerId, c, now),
+        update: consentPatchData(c, now),
+      });
+    }
+  });
+}
+
+function consentCreateData(
+  companyId: string,
+  customerId: string,
+  c: CustomerConsentWrite,
+  now: Date,
+) {
+  return {
+    companyId,
+    customerId,
+    channel: c.channel,
+    status: c.status,
+    source: "api",
+    agreedAt: c.status === ConsentStatus.OPT_IN ? now : null,
+    revokedAt: c.status === ConsentStatus.OPT_OUT ? now : null,
+  };
+}
+
+function consentPatchData(
+  c: CustomerConsentWrite,
+  now: Date,
+): Prisma.CustomerConsentUpdateInput {
+  if (c.status === ConsentStatus.OPT_IN) {
+    return {
+      status: c.status,
+      agreedAt: now,
+      revokedAt: null,
+      source: "api",
+    };
+  }
+  return {
+    status: c.status,
+    revokedAt: now,
+    source: "api",
+  };
+}
+
 export async function findListColumnDefinitions(companyId: string) {
   const listColumns = await prisma.companyListColumn.findMany({
     where: { companyId },
@@ -167,7 +412,7 @@ export async function findCustomers(
   if (!filters.sort) {
     return prisma.customer.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: defaultCustomerListOrderBy(),
       skip,
       take,
       include,
@@ -178,7 +423,7 @@ export async function findCustomers(
   if (coreOrder) {
     return prisma.customer.findMany({
       where,
-      orderBy: coreOrder,
+      orderBy: orderByWithIdTieBreaker(coreOrder),
       skip,
       take,
       include,
@@ -188,7 +433,7 @@ export async function findCustomers(
   if (filters.sort.field.storageKind !== FieldStorageKind.ATTRIBUTE) {
     return prisma.customer.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: defaultCustomerListOrderBy(),
       skip,
       take,
       include,

@@ -61,6 +61,9 @@ export const MOCK_KEYS = {
     appInstalled: "appInstalled",
     purchaseAmountBand: "purchaseAmountBand",
     ageBand: "ageBand",
+    emailConsent: "emailConsent",
+    smsConsent: "smsConsent",
+    kakaoConsent: "kakaoConsent",
   } as const,
   customerCount: 1000,
 } as const;
@@ -96,6 +99,11 @@ export const MOCK_KEYS_PARTNER_MEMBER = {
   userName: "정하은",
   userPasswordPlain: MOCK_KEYS.userPasswordPlain,
 } as const;
+
+const CONSENT_STATUS_OPTIONS = [
+  { code: "OPT_IN", label: "동의" },
+  { code: "OPT_OUT", label: "미동의" },
+] as const;
 
 const NEW_CUSTOMER_VISIT_OPTIONS = [
   { code: "New", label: "신규" },
@@ -760,6 +768,38 @@ const PARTNER_ATTRIBUTE_FIELD_DEFS = EASMO_ATTRIBUTE_FIELD_DEFS.filter((def) =>
   PARTNER_ATTRIBUTE_FIELD_KEYS.includes(def.fieldKey),
 );
 
+/** 회사 공통: `CustomerConsent` 채널과 1:1 `consentChannel` */
+const consentFieldDefs = (fieldKeys: (typeof MOCK_KEYS)["fieldKeys"]) =>
+  [
+    {
+      fieldKey: fieldKeys.emailConsent,
+      label: "이메일 수신 동의",
+      storageKind: FieldStorageKind.CONSENT,
+      dataType: FieldDataType.ENUM,
+      consentChannel: ConsentChannel.EMAIL,
+      options: [...CONSENT_STATUS_OPTIONS],
+      segmentable: true,
+    },
+    {
+      fieldKey: fieldKeys.smsConsent,
+      label: "SMS 수신 동의",
+      storageKind: FieldStorageKind.CONSENT,
+      dataType: FieldDataType.ENUM,
+      consentChannel: ConsentChannel.SMS,
+      options: [...CONSENT_STATUS_OPTIONS],
+      segmentable: true,
+    },
+    {
+      fieldKey: fieldKeys.kakaoConsent,
+      label: "카카오 수신 동의",
+      storageKind: FieldStorageKind.CONSENT,
+      dataType: FieldDataType.ENUM,
+      consentChannel: ConsentChannel.KAKAO,
+      options: [...CONSENT_STATUS_OPTIONS],
+      segmentable: true,
+    },
+  ] as const;
+
 async function seedCompanyFieldMetadata(
   companyId: string,
   options: TenantFieldMetadataOptions,
@@ -780,11 +820,14 @@ async function seedCompanyFieldMetadata(
         ]
       : []),
     ...options.attributeDefs,
+    ...consentFieldDefs(fieldKeys),
   ];
 
   const fieldKeysInUse = new Set(fieldDefs.map((d) => d.fieldKey));
 
   for (const def of fieldDefs) {
+    const consentChannel =
+      "consentChannel" in def ? def.consentChannel : null;
     await prisma.companyCustomerField.upsert({
       where: {
         companyId_fieldKey: { companyId, fieldKey: def.fieldKey },
@@ -796,6 +839,7 @@ async function seedCompanyFieldMetadata(
         storageKind: def.storageKind,
         dataType: def.dataType,
         coreColumn: "coreColumn" in def ? def.coreColumn : null,
+        consentChannel,
         options: "options" in def ? def.options : undefined,
         segmentable: def.segmentable,
       },
@@ -804,6 +848,7 @@ async function seedCompanyFieldMetadata(
         storageKind: def.storageKind,
         dataType: def.dataType,
         coreColumn: "coreColumn" in def ? def.coreColumn : null,
+        consentChannel,
         options: "options" in def ? def.options : undefined,
         segmentable: def.segmentable,
       },
