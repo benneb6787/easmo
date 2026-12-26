@@ -99,6 +99,12 @@ export default function DataGridBody<T>({
         onSelectionChange?.(selectedRowKeys);
     }, [selectedRowKeys]);
 
+    useEffect(() => {
+        if(selection?.mode === "none") {
+            setSelectedRowKeys([]);
+        }
+    }, [selection?.mode]);
+
     const rowsProps: DataGridBodyRowListProps<T> = {
         columns,
         gridTemplateColumns,

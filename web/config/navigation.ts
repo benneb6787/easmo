@@ -42,6 +42,7 @@ export const adminMenus: MenuGroup[] = [{
 export const ROUTE_CONFIG = [
     {id:"customers", title:"고객 관리", href:"/customers"},
     {id:"customers-profile", title:"고객 정보", href:"/customers/[id]", parentId:"customers"},
+    {id:"customers-new", title:"고객 추가", href:"/customers/new", parentId:"customers"},
     {id:"segments", title:"세그먼트 관리", href:"/segments"},
     {id:"campaigns", title:"캠페인 관리", href:"/campaigns"},
     {id:"approvals", title:"캠페인 승인", href:"/approvals"},
