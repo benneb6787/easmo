@@ -16,6 +16,10 @@
 | ✅ | GET | `/api/v1/auth/me` | 내 정보·역할·권한·활성 회사 |
 | ✅ | PATCH | `/api/v1/auth/password` | 비밀번호 변경 (세션 필수) |
 | ✅ | GET | `/api/v1/customers` | 회사별 고객 목록 (컬럼·표시값·페이지) |
+| ✅ | GET | `/api/v1/customers/:id` | 고객 상세 (flat raw, 값 있는 fieldKey만) |
+| ✅ | POST | `/api/v1/customers` | 고객 등록 (fieldKey별 raw, `COMPANY_ADMIN`) |
+| ✅ | PATCH | `/api/v1/customers/:id` | 고객 수정 (속성 삭제·동의 변경 반영, `COMPANY_ADMIN`) |
+| ✅ | DELETE | `/api/v1/customers` | 고객 다건 논리 삭제 (body `ids[]`, `COMPANY_ADMIN`) |
 | ✅ | GET | `/api/v1/company/list-columns` | 목록용 전체 필드 + 사용 중 컬럼 순서 |
 | ✅ | PUT | `/api/v1/company/list-columns` | 목록 헤더 노출 컬럼 저장 |
 | ✅ | PATCH | `/api/v1/admin/companies/:companyId/policy` | 회사별 목록 컬럼 상한(`maxListColumns`) 설정 |
@@ -301,7 +305,7 @@ Cookie: easmo_session=…
 | `pageSize` | 아니오 | number (정수) | `20` | 페이지당 행 수 (최소 1, 최대 100) |
 | `search` | 아니오 | string | — | `externalId` 부분 일치; 목록 선택 컬럼에 `name`이 있으면 `name`도 부분 일치 (대소문자 무시) |
 | `status` | 아니오 | enum | `ACTIVE` | `ACTIVE` \| `DELETED`. `ALL`이면 상태 필터 없음 |
-| `sortField` | 아니오 | string | — | 응답 `columns[].fieldKey` 중 하나. 생략 시 `createdAt` 내림차순 |
+| `sortField` | 아니오 | string | — | 응답 `columns[].fieldKey` 중 하나. 생략 시 `createdAt` 내림차순, 동률 시 `id` 오름차순 (2차 정렬) |
 | `sortOrder` | 아니오 | enum | `asc` (`sortField` 있을 때) | `asc` \| `desc`. `sortField`만 있으면 `asc` |
 | `filter` | 아니오 | string (반복) | — | `fieldKey:code1,code2` 형식. **ENUM** 컬럼만. 여러 `filter`는 **AND**. 동일 `fieldKey` 중복 시 400 |
 
@@ -330,7 +334,7 @@ Cookie: easmo_session=…
     ],
     "rows": [
       {
-        "id": "mock_cust_000001",
+        "id": "560299192940260",
         "name": "고객 1",
         "email": "customer1@demo.easmo.kr",
         "newCustomerVisit": "신규",
@@ -372,6 +376,267 @@ Cookie: easmo_session=…
 
 - `columns` 첫 항목은 시스템 컬럼 **`id`** (고객 PK). `rows[].id`와 DataGrid `dataField: "id"`로 매핑.
 - 화면 **총 고객 수**는 `meta.total` (검색·필터·`status` 조건 반영). 무한 스크롤은 `meta.hasNextPage`. Web BFF `/api/customers` → `data.totalCount` + `data.hasNextPage`.
+
+---
+
+## GET `/api/v1/customers/:id`
+
+회사에 정의된 `CompanyCustomerField` 기준으로 고객 **저장값(raw)** 을 flat 객체로 반환한다. 회사에 정의된 필드 중 **값이 있는** `fieldKey`만 포함하며, ENUM·동의(`CONSENT`)는 **code** 문자열(`OPT_IN` 등)이다. 논리 삭제(`deletedAt` 설정) 고객은 404.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/customers.routes.ts` |
+| Controller | `server/src/controllers/customer.controller.ts` → `getCustomer` |
+| Service | `server/src/services/customer-detail.service.ts` |
+| Repository | `server/src/repositories/customer.repository.ts` → `findCustomerByIdForCompany` |
+| 미들웨어 | `server/src/middleware/session-context.ts` (`sessionContext`) |
+| Web API 클라이언트 | `web/lib/api/customer.ts` → `getCustomer` |
+
+### 요청
+
+#### Path parameters
+
+| 이름 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `id` | **예** | string | 고객 PK (`Customer.id`) |
+
+#### 예시
+
+```http
+GET /api/v1/customers/560299192940260
+Cookie: easmo_session=…
+```
+
+### 성공 응답
+
+- HTTP `200`
+- 본문: `{ "data": { "id", …fieldKey } }` — 값이 없는 필드는 키 생략
+
+```json
+{
+  "data": {
+    "id": "560299192940260",
+    "companyCustomerId": "EASM-000001",
+    "name": "김OO",
+    "customerGrade": "GOLD",
+    "region": "SEOUL"
+  }
+}
+```
+
+> **명세 차이**: [api-spec §3](./api-spec.md) 목표는 필드별 `raw`·`display` 분리·동의 이력 등. **현재 구현**은 편집 폼 연동용 **flat raw**만 반환한다.
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 401 | `41000003` | 로그인이 필요합니다. | 세션 쿠키 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조 토큰 |
+| 400 | `40000002` | 회사 컨텍스트가 없습니다. | 컨트롤러 방어 |
+| 404 | `44000001` | 회사를 찾을 수 없습니다. | 세션 `companyId`에 회사 없음 |
+| 404 | `44000002` | 고객을 찾을 수 없습니다. | 무효 `id`, 타 회사, 논리 삭제 |
+| 500 | `50000009` | 고객 상세 조회에 실패했습니다. | 기타 서버 오류 |
+
+### 인증·권한 (현재)
+
+- 테넌트: 세션 `companyId` only (`sessionContext`).
+- 목표 권한: `MEMBER` \| `COMPANY_ADMIN` — 역할 검증 미구현.
+
+---
+
+## POST `/api/v1/customers`
+
+회사 `CompanyCustomerField` 정의에 따라 **flat raw** 본문으로 고객을 생성한다. `Customer.id`는 서버가 **15자리 숫자** PK로 발급한다. 성공 시 `GET /customers/:id`와 동일한 shape의 `data`를 반환한다.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/customers.routes.ts` |
+| Controller | `server/src/controllers/customer.controller.ts` → `createCustomer` |
+| Service | `server/src/services/customer-mutation.service.ts` → `createCompanyCustomer` |
+| 필드 검증 | `server/src/services/customer-field-write.ts` |
+| Repository | `server/src/repositories/customer.repository.ts` → `createCustomerWithRelations` |
+| 미들웨어 | `sessionContext`, `requireCompanyAdmin` |
+| Web API 클라이언트 | `web/lib/api/customer.ts` → `createCustomer` |
+
+### 요청
+
+#### Body (JSON)
+
+| 규칙 | 설명 |
+|------|------|
+| 형식 | `{ [fieldKey: string]: string \| null }` — 키는 회사 필드 정의에 있는 `fieldKey`만 |
+| `id` | 본문에 넣지 않음 (시스템 발급) |
+| 필수 | `name`(CORE), `CompanyPolicy.customerIdentifierField`에 해당하는 필드 (비어 있으면 안 됨) |
+| ATTRIBUTE | 값이 없으면 키 생략 가능. `null`·`""`·`"%"`(ENUM 미선택)는 저장하지 않음 |
+| CONSENT | `OPT_IN` \| `OPT_OUT` code. 키 생략 시 동의 행을 만들지 않음 |
+| ENUM | options의 `code`만 허용. UI 미선택 sentinel `"%"`는 빈 값 |
+
+#### 예시
+
+```json
+{
+  "name": "김서연",
+  "companyCustomerId": "EASM-NEW-001",
+  "email": "new@demo.easmo.kr",
+  "customerGrade": "GOLD",
+  "region": "SEOUL"
+}
+```
+
+### 성공 응답
+
+- HTTP `201`
+- 본문: `{ "data": { "id", …fieldKey } }` (상세 조회와 동일)
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 401 | `41000003` | 로그인이 필요합니다. | 세션 없음 |
+| 403 | `43000001` | 회사 관리자만… | `MEMBER` 등 |
+| 400 | `40000017` | 고객 요청 본문… | JSON·타입 오류 |
+| 400 | `40000018` | 정의되지 않은 고객 fieldKey | 미정의 키 |
+| 400 | `40000019` | 고객 필드 값… | 형식·ENUM code 오류 |
+| 400 | `40000020` | 필수 고객 필드… | `name`·식별 필드 누락 |
+| 400 | `40000021` | 고객 본문에 포함할 수 없는… | `id` 등 |
+| 409 | `49000001` | 이미 사용 중인 고객 식별값 | `externalId` 중복 |
+| 404 | `44000001` | 회사를 찾을 수 없습니다. | |
+| 500 | `50000010` | 고객 등록에 실패했습니다. | |
+
+### 인증·권한
+
+- **`COMPANY_ADMIN` 필수** (`requireCompanyAdmin`).
+
+---
+
+## PATCH `/api/v1/customers/:id`
+
+본문에 포함된 `fieldKey`만 갱신한다. **추가 속성(ATTRIBUTE)** 은 폼과 같이 본문에서 빠진 키는 DB에서 **삭제**한다(선택 해제). 값이 `null`·`""`·`"%"`이면 해당 ATTRIBUTE도 삭제. **CONSENT**는 본문에 있는 채널만 갱신하며, 상태가 바뀐 경우에만 `agreedAt`/`revokedAt`·`source: api`를 기록한다. 식별값은 `CompanyPolicy.customerIdentifierField` 기준으로 `Customer.externalId`에 반영하며 변경 시 회사 내 유일성을 검사한다.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/customers.routes.ts` |
+| Controller | `customer.controller.ts` → `patchCustomer` |
+| Service | `customer-mutation.service.ts` → `patchCompanyCustomer` |
+| 필드 검증 | `customer-field-write.ts` |
+| Repository | `customer.repository.ts` → `updateCustomerWithRelations` |
+| Web API 클라이언트 | `web/lib/api/customer.ts` → `patchCustomer` |
+
+### 요청
+
+#### Path
+
+| 이름 | 필수 | 설명 |
+|------|------|------|
+| `id` | 예 | 고객 PK |
+
+#### Body
+
+POST와 동일 규칙. **부분 수정** 가능(CORE·ATTRIBUTE·CONSENT 각각 본문에 있는 키만 적용). ATTRIBUTE는 기존에 저장돼 있던 키가 본문에 없으면 삭제.
+
+#### 예시
+
+```http
+PATCH /api/v1/customers/560299192940260
+Content-Type: application/json
+
+{
+  "name": "김서연",
+  "companyCustomerId": "EASM-000001",
+  "region": "BUSAN"
+}
+```
+
+(`region`만 두었을 때도 `name`·식별 필드는 본문에 넣어야 하지 않음 — 부분 PATCH 시 식별자는 기존 값 유지.)
+
+### 성공 응답
+
+- HTTP `200`
+- 본문: `{ "data": { … } }` (갱신 후 상세)
+
+### 오류 응답
+
+POST와 동일 + `404` `44000002` (없음·논리 삭제), `500` `50000011`.
+
+### 인증·권한
+
+- **`COMPANY_ADMIN` 필수**.
+
+---
+
+## DELETE `/api/v1/customers`
+
+본문 `ids`로 **여러 고객을 한 번에 논리 삭제**한다. `deletedAt` 설정 및 `status: DELETED`. 이미 삭제됐거나 없는 id·타 회사 id는 삭제하지 않고 `skippedIds`에 포함한다.
+
+> **명세 차이**: [api-spec §3](./api-spec.md) 목표는 `DELETE /customers/:id` 단건. **현재 구현**은 컬렉션 `DELETE /customers` + JSON `ids` 배열(최대 **100**건, 중복 id는 1회만 처리).
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/customers.routes.ts` |
+| Controller | `customer.controller.ts` → `deleteCustomers` |
+| Service | `server/src/services/customer-delete.service.ts` |
+| Repository | `customer.repository.ts` → `softDeleteCustomersForCompany` |
+| Web API 클라이언트 | `web/lib/api/customer.ts` → `deleteCustomers` |
+
+### 요청
+
+#### Body (JSON)
+
+| 이름 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `ids` | **예** | `string[]` | 삭제할 고객 PK 목록. 공백·중복 제거 후 1건 이상, 최대 100 |
+
+#### 예시
+
+```http
+DELETE /api/v1/customers
+Content-Type: application/json
+Cookie: easmo_session=…
+
+{ "ids": ["560299192940260", "603090429305036"] }
+```
+
+### 성공 응답
+
+- HTTP `200`
+
+```json
+{
+  "data": {
+    "deletedIds": ["560299192940260"],
+    "skippedIds": ["603090429305036"]
+  }
+}
+```
+
+| 필드 | 의미 |
+|------|------|
+| `deletedIds` | 이번 요청으로 논리 삭제된 id (요청 순서 유지) |
+| `skippedIds` | 미삭제 id (없음·이미 삭제·타 회사 등) |
+
+### 오류 응답
+
+| HTTP | code | 조건 |
+|------|------|------|
+| 401 | `41000003`·`41000004` | 세션 |
+| 403 | `43000001` | 비관리자 |
+| 400 | `40000022` | 본문 형식 오류 |
+| 400 | `40000023` | 유효 id 0건 |
+| 400 | `40000024` | 100건 초과 |
+| 404 | `44000001` | 회사 없음 |
+| 500 | `50000012` | 서버 오류 |
+
+### 인증·권한
+
+- **`COMPANY_ADMIN` 필수**.
 
 ---
 

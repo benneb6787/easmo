@@ -1,21 +1,26 @@
-import type { DataGridColumn } from "@/types/DataGrid";
+import type { DataGridColumn, DataGridSelection } from "@/types/DataGrid";
+import TruncatedText from "./DataGridTruncatedCell";
 
 type DataGridBodyCellProps<T> = {
     row: T;
     column: DataGridColumn<T>;
     showColumnLines?: boolean;
+    selection?: DataGridSelection;
 }
 
 export default function DataGridBodyCell<T>({ 
     row, 
     column, 
-    showColumnLines
+    showColumnLines,
+    selection
 }: DataGridBodyCellProps<T>) {
+
     return (
         <div 
             className={[
                 "datagrid-body-cell",
-                "truncate p-2 min-w-0 h-full",
+                "truncate p-2 min-w-0 w-full h-full",
+                selection?.mode === "none" ? "cursor-default" : "cursor-pointer",
                 column.align === "center" ? "text-center" : column.align === "right" ? "text-right" : "text-left",
                 showColumnLines ? "border-r border-border" : "",
             ].join(" ")}
@@ -24,7 +29,9 @@ export default function DataGridBodyCell<T>({
                 column.cellTemplate ? (
                     column.cellTemplate(column.dataField, row) as React.ReactNode
                 ) : (
-                    <div>{row[column.dataField] as string}</div>
+                    <TruncatedText>
+                        {row[column.dataField] as string}
+                    </TruncatedText>
                 )
             }
         </div>

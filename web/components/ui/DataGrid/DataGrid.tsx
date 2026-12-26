@@ -40,7 +40,6 @@ export default function DataGrid<T>({
             }
         }
     }
-
     return (
         <>
             <div className={[

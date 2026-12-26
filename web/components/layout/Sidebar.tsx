@@ -45,7 +45,7 @@ export default function Sidebar({ menus }: { menus: MenuGroup[] }) : React.React
         <aside
             className={[
                 "hidden flex-col shrink-0 w-14 border-r bg-sidebar text-sidebar-foreground",
-                "sticky top-0 h-screen",
+                "sticky top-0 h-screen z-10",
                 "md:flex",
                 "lg:w-64",
             ].join(" ")}

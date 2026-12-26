@@ -29,21 +29,31 @@ export default function CustomerList({
         searchParams,
         listColumns,
         setListColumns,
-        setColumnFields,
+        isDeleting,
+        setIsDeleting,
+        selectedRows,
+        handleSelectionChange,
+        refreshCustomers,
+        scrollResetKey,
     } = useCustomerList(initialCustomers, columnFields);
-
+    
+    
     return (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 gap-2">
             <CustomerToolbar
                 totalCount={customers.totalCount}
                 searchKeyword={searchKeyword}
                 listColumns={listColumns}
+                isDeleting={isDeleting}
+                selectedRows={selectedRows}
                 onSearchKeywordChange={setSearchKeyword}
-                onColumnFieldsChange={setColumnFields}
                 onListColumnsChange={setListColumns}
+                onDeleteCustomers={setIsDeleting}
+                onRefreshCustomers={refreshCustomers}
             />
             <CustomerTable 
                 customers={customers} 
+                listColumns={listColumns}
                 searchParams={searchParams}
                 isLoading={isLoading}
                 isLoadingMore={isLoadingMore}
@@ -51,6 +61,9 @@ export default function CustomerList({
                 loadMore={loadMore} 
                 retryLoadMore={retryLoadMore}
                 errorMessage={errorMessage}
+                isDeleting={isDeleting}
+                onSelectionChange={handleSelectionChange}
+                scrollResetKey={scrollResetKey}
             />
         </div>
     )

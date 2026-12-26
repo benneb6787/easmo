@@ -3,6 +3,20 @@ import Combo from "@/components/ui/Combo";
 import { ComboItem } from "@/components/ui/Combo";
 import { useId } from "react";
 
+type FieldComboProps = React.ComponentProps<typeof Combo> & {
+    items: Array<ComboItem>,
+    defaultCode?: string,
+    disabled?: boolean,
+    label?: string,
+    maxWidth?: string,
+    placeholder?: string,
+    required?: boolean,
+    direction?: "vertical" | "horizontal",
+    popupMaxHeight?: string,
+    onChange?: (value: string) => void,
+    className?: string,
+}
+
 export default function FieldCombo({
     items = [],
     defaultCode = "",
@@ -13,21 +27,13 @@ export default function FieldCombo({
     required = false,
     direction = "vertical",
     popupMaxHeight = "300px",
+    onChange,
+    className = "",
     ...props
-}: React.ComponentProps<typeof Combo> & {
-    items: Array<ComboItem>,
-    defaultCode?: string,
-    disabled?: boolean,
-    label?: string,
-    maxWidth?: string,
-    placeholder?: string,
-    required?: boolean,
-    direction?: "vertical" | "horizontal",
-    popupMaxHeight?: string,
-}) {
+}: FieldComboProps) {
     const controlId = useId();
     return (
-        <Field label={label} controlId={controlId} required={required} direction={direction}>
+        <Field label={label} controlId={controlId} required={required} direction={direction} className={className}>
             <Combo 
                 id={controlId}
                 items={items} 
@@ -36,6 +42,7 @@ export default function FieldCombo({
                 maxWidth={maxWidth} 
                 placeholder={placeholder} 
                 popupMaxHeight={popupMaxHeight} 
+                onChange={onChange}
                 {...props} 
             />
         </Field>

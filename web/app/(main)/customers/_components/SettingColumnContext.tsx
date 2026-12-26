@@ -3,7 +3,6 @@
 import type { CompanyListColumnsData, ListColumnField, CompanyListColumnsUpdatePayload } from "@/types/Company";
 import { countSelectedListColumns, getSortOrderedFields, getSelectalbeFields } from "@/types/Company";
 import { Columns3CogIcon, ArrowUpIcon, ArrowDownIcon, XIcon } from "lucide-react";
-import { updateCompanyListColumns } from "@/actions/company/updateCompanyListColumns";
 import Popover from "@/components/ui/Popover";
 import ScrollArea from "@/components/ui/ScrollArea";
 import Button from "@/components/ui/Button";
@@ -11,23 +10,23 @@ import Switch from "@/components/ui/Switch";
 import Separator from "@/components/ui/Separator";
 import { useToast } from "@/context/ToastContext";
 import { useState, useEffect, useRef } from "react";
-
+import { ApiResult } from "@/lib/api/result";
 
 type SettingColumnContextProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     listColumns: CompanyListColumnsData;
-    onColumnFieldsChange: (fieldList: ListColumnField[]) => void;
     onListColumnsChange: (listColumns: CompanyListColumnsData) => void;
+    onRefreshCustomers: () => void;
 }
 
 export default function SettingColumnContext({
     open,
     onOpenChange,
     listColumns,
-    onColumnFieldsChange,
     onListColumnsChange,
-}: SettingColumnContextProps) {
+    onRefreshCustomers,
+}: SettingColumnContextProps) {    
     const [fieldsList, setFieldsList] = useState<ListColumnField[]>([...listColumns.fields]);
     const [isApplying, setIsApplying] = useState(false);
     const prevOpenRef = useRef(open);
@@ -117,18 +116,22 @@ export default function SettingColumnContext({
 
         try {
             setIsApplying(true);
-            const result = await updateCompanyListColumns(updateFields);
+            const response = await fetch("/api/company", {
+                method: "POST",
+                body: JSON.stringify(updateFields),
+            });
+            const result = await response.json() as ApiResult<CompanyListColumnsData>;
+
             if(result.ok) {
+                const data = result.data;
                 addToast({
                     message: "컬럼 설정이 적용되었습니다.",
                     type: "success",
                 });
 
-                setFieldsList(result.data.fields);
-                onListColumnsChange(result.data);
-                
-                const visibleListFields = getSortOrderedFields(result.data.fields);
-                onColumnFieldsChange(visibleListFields);
+                setFieldsList(data.fields);
+                onListColumnsChange(data);
+                onRefreshCustomers();
                 onOpenChange(false);
             } else {
                 addToast({
@@ -137,6 +140,7 @@ export default function SettingColumnContext({
                 });
             }
         } catch (error) {
+            console.error(error);
             addToast({
                 message: "컬럼 설정 적용에 실패했습니다.",
                 type: "error",

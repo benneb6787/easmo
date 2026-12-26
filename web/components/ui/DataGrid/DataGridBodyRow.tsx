@@ -68,6 +68,7 @@ export default function DataGridBodyRow<T>({
                         row={row} 
                         column={column} 
                         showColumnLines={showColumnLines} 
+                        selection={selection}
                     />
                 ))
             }

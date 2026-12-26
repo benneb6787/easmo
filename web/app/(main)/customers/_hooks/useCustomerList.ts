@@ -54,7 +54,15 @@ export const useCustomerList = (
     const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
     const [listColumns, setListColumns] = useState<CompanyListColumnsData>(initialColumnFields);
-    const [columnFields, setColumnFields] = useState(initialColumnFields.fields.filter(field => field.listSortOrder !== null));
+
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [selectedRows, setSelectedRows] = useState<string[]>([]);
+    const handleSelectionChange = (selectedRows: string[]) => {
+        setSelectedRows(selectedRows);
+    }
+
+    const resetCounter = useRef(0);
+    const scrollResetKey = `${searchParams.search}-${resetCounter.current}`;
 
     const loadMore = useCallback(() => {
         if(!customers.hasNextPage || isLoading || isLoadingMore || loadMoreError) return;
@@ -75,6 +83,15 @@ export const useCustomerList = (
         setLoadMoreError(null);
         setSearchParams(prev => ({...prev}));
     }, [isLoadingMore, searchParams.pageIndex]);
+
+    const refreshCustomers = useCallback(() => {
+        resetCounter.current = resetCounter.current + 1;
+        setSelectedRows([]);
+        setSearchParams(prev => ({
+            ...prev,
+            pageIndex: 1,
+        }));
+    }, []);
 
     useEffect(() => {
         setErrorMessage(null);
@@ -145,10 +162,6 @@ export const useCustomerList = (
                     setLoadMoreError("데이터를 불러오지 못했습니다.");
                 }
             } finally {
-                if(controller.signal.aborted) {
-                    // setIsLoadingMore(false);
-                    return;
-                }
                 if (isFirstFetch) {
                     setIsLoading(false);
                 } else {
@@ -161,7 +174,7 @@ export const useCustomerList = (
         return () => {
             controller.abort();
         };
-    }, [searchParams, columnFields]);
+    }, [searchParams]);
     
     useEffect(() => {
         setListColumns(initialColumnFields);
@@ -180,6 +193,11 @@ export const useCustomerList = (
         searchParams,
         listColumns,
         setListColumns,
-        setColumnFields,        
+        isDeleting,
+        setIsDeleting,
+        selectedRows,
+        handleSelectionChange,
+        refreshCustomers,
+        scrollResetKey
     }
 }

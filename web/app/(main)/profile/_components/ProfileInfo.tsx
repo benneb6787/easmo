@@ -1,13 +1,17 @@
 import { WorkspaceRoleLabel } from "@/types/Membership";
 import { PermissionInfo, PermissionLabel } from "@/types/Permission";
 import { loadAppProfileFromApi } from "@/lib/auth/app-session";
+import { loginRedirectPath } from "@/lib/auth/login-redirect";
 import Separator from "@/components/ui/Separator";
 import { CheckIcon } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 export default async function ProfileInfo() {
-    const profile = await loadAppProfileFromApi();
+    const { profile, clearSessionCookie } = await loadAppProfileFromApi();
     if (!profile) {
+        if (clearSessionCookie) {
+            redirect(loginRedirectPath(true));
+        }
         return notFound();
     }
 

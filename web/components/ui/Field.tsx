@@ -3,18 +3,21 @@ export default function Field({
     controlId,
     required = false,
     direction = "vertical",
+    className = "",
     children 
 }: { 
     label: string, 
     controlId: string,
     required?: boolean,
     direction?: "vertical" | "horizontal",
+    className?: string,
     children: React.ReactNode 
 }) {
     return (
         <fieldset className={[
             "flex gap-2",
             direction === "horizontal" ? "flex-row items-center" : "flex-col",
+            className,
         ].join(" ")}>
             <label htmlFor={controlId} className="text-sm text-foreground">
                 {label} {label && " "}
