@@ -62,6 +62,14 @@
 | `40000014` | 고객 목록 정렬 파라미터가 올바르지 않습니다. | 400 | `GET /api/v1/customers` |
 | `40000015` | 고객 목록 필터 파라미터가 올바르지 않습니다. | 400 | `GET /api/v1/customers` |
 | `40000016` | 동일 fieldKey에 대한 filter가 중복되었습니다. | 400 | `GET /api/v1/customers` |
+| `40000017` | 고객 요청 본문 형식이 올바르지 않습니다. | 400 | `POST`·`PATCH /api/v1/customers` |
+| `40000018` | 정의되지 않은 고객 fieldKey입니다. | 400 | `POST`·`PATCH /api/v1/customers` |
+| `40000019` | 고객 필드 값이 올바르지 않습니다. | 400 | `POST`·`PATCH /api/v1/customers` |
+| `40000020` | 필수 고객 필드가 누락되었거나 비어 있습니다. | 400 | `POST`·`PATCH /api/v1/customers` |
+| `40000021` | 고객 본문에 포함할 수 없는 fieldKey입니다. | 400 | `POST`·`PATCH /api/v1/customers` (`id` 등) |
+| `40000022` | 고객 삭제 요청 본문 형식이 올바르지 않습니다. | 400 | `DELETE /api/v1/customers` |
+| `40000023` | 삭제할 고객 id가 없습니다. | 400 | `DELETE /api/v1/customers` (빈·공백만) |
+| `40000024` | 한 번에 삭제할 수 있는 고객 수를 초과했습니다. | 400 | `DELETE /api/v1/customers` (상한 100) |
 
 ### `41` — 인증
 
@@ -84,7 +92,13 @@
 | 코드 | message | HTTP | 비고 |
 |------|---------|------|------|
 | `44000001` | 회사를 찾을 수 없습니다. | 404 | 고객 목록 등 `companyId` 무효 |
-| `44000002` | 고객을 찾을 수 없습니다. | 404 | `GET /api/v1/customers/:id` |
+| `44000002` | 고객을 찾을 수 없습니다. | 404 | `GET`·`PATCH /api/v1/customers/:id` |
+
+### `49` — 충돌·중복
+
+| 코드 | message | HTTP | 비고 |
+|------|---------|------|------|
+| `49000001` | 이미 사용 중인 고객 식별값입니다. | 409 | `POST`·`PATCH /api/v1/customers` (`companyId`+`externalId` 유일) |
 
 ### `50` — 서버 오류
 
@@ -99,6 +113,9 @@
 | `50000007` | 내 정보 조회에 실패했습니다. | 500 | `GET /api/v1/auth/me` |
 | `50000008` | 비밀번호 변경에 실패했습니다. | 500 | `PATCH /api/v1/auth/password` |
 | `50000009` | 고객 상세 조회에 실패했습니다. | 500 | `GET /api/v1/customers/:id` |
+| `50000010` | 고객 등록에 실패했습니다. | 500 | `POST /api/v1/customers` |
+| `50000011` | 고객 수정에 실패했습니다. | 500 | `PATCH /api/v1/customers/:id` |
+| `50000012` | 고객 삭제에 실패했습니다. | 500 | `DELETE /api/v1/customers` |
 
 ## 4. 갱신 절차
 
