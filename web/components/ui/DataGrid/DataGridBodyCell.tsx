@@ -1,5 +1,5 @@
 import type { DataGridColumn } from "@/types/DataGrid";
-
+import TruncatedText from "./DataGridTruncatedCell";
 type DataGridBodyCellProps<T> = {
     row: T;
     column: DataGridColumn<T>;
@@ -11,11 +11,12 @@ export default function DataGridBodyCell<T>({
     column, 
     showColumnLines
 }: DataGridBodyCellProps<T>) {
+
     return (
         <div 
             className={[
                 "datagrid-body-cell",
-                "truncate p-2 min-w-0 h-full",
+                "truncate p-2 min-w-0 w-full h-full cursor-default",
                 column.align === "center" ? "text-center" : column.align === "right" ? "text-right" : "text-left",
                 showColumnLines ? "border-r border-border" : "",
             ].join(" ")}
@@ -24,7 +25,9 @@ export default function DataGridBodyCell<T>({
                 column.cellTemplate ? (
                     column.cellTemplate(column.dataField, row) as React.ReactNode
                 ) : (
-                    <div>{row[column.dataField] as string}</div>
+                    <TruncatedText>
+                        {row[column.dataField] as string}
+                    </TruncatedText>
                 )
             }
         </div>

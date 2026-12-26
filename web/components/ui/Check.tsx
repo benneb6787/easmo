@@ -1,16 +1,23 @@
 import { Checkbox, Text, Flex } from "@radix-ui/themes";
+import { forwardRef } from "react";
 
-export default function Check({
-    isChecked = false,
-    disabled = false, 
-    text = "",
-    onCheckedChange = (checked: boolean) => {},
-    ...props
-}: React.ComponentProps<typeof Checkbox> & {
-    isChecked: boolean, 
-    disabled?: boolean, 
-    text?: string,
-    onCheckedChange?: (checked: boolean) => void}) {
+type CheckProps = React.ComponentProps<typeof Checkbox> & {
+    isChecked?: boolean;
+    disabled?: boolean;
+    text?: string;
+    onCheckedChange?: (checked: boolean) => void;
+};
+
+const Check = forwardRef<HTMLInputElement, CheckProps>(function Check(
+    {
+        isChecked = false,
+        disabled = false, 
+        text = "",
+        onCheckedChange = (checked: boolean) => {},
+        ...props
+    },
+    ref,
+) {
     return (
         <>
             {text ? (
@@ -25,4 +32,6 @@ export default function Check({
             )}
         </>
     )
-}
+});
+
+export default Check;

@@ -39,7 +39,7 @@
 | CRM-01 | 고객 목록 | `/app/customers` | MEMBER, COMPANY_ADMIN | [CRM-01](./crm/CRM-01-customer-list.md) |
 | CRM-02 | 고객 상세 | `/app/customers/[customerId]` | MEMBER, COMPANY_ADMIN | [CRM-02](./crm/CRM-02-customer-detail.md) |
 | CRM-03 | 고객 등록 | `/app/customers/new` | COMPANY_ADMIN | [CRM-03](./crm/CRM-03-customer-create.md) |
-| CRM-04 | 고객 수정 | `/app/customers/[customerId]/edit` | COMPANY_ADMIN | [CRM-04](./crm/CRM-04-customer-edit.md) |
+| CRM-04 | 고객 수정 | `/app/customers/[customerId]/edit` *(IA; **Web은 CRM-02 상세 편집으로 대체**, 라우트 없음)* | COMPANY_ADMIN | [CRM-04](./crm/CRM-04-customer-edit.md) |
 | CRM-05 | 데이터 가져오기·결과 | `/app/customers/import`, `.../import/[jobId]` | COMPANY_ADMIN | [CRM-05](./crm/CRM-05-customer-import.md) |
 | SEG-01 | 세그먼트 목록 | `/app/segments` | MEMBER | [SEG-01](./segment/SEG-01-segment-list.md) |
 | SEG-02 | 세그먼트 생성 | `/app/segments/new` | MEMBER | [SEG-02](./segment/SEG-02-segment-create.md) |

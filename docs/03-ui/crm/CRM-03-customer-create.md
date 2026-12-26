@@ -124,3 +124,10 @@
 - 수신 동의 정보는 CustomerConsent로 별도 저장
 - 동의 상태를 확인할 수 없는 경우 임의로 동의 처리하지 않음
 - 등록 완료 후 CRM-02 또는 CRM-01로 이동
+
+## 8. Web 구현 메모 (CRM-03)
+
+- 경로: `/customers/new`, `COMPANY_ADMIN`만 (`forbidden` 그 외)
+- `CustomerForm` + POST → 성공 시 `/customers/:id`
+- 수신 동의 섹션: **미구현** (명세 §3.3 후속)
+- «취소» 명시 버튼 없음 — Breadcrumb으로 목록 복귀

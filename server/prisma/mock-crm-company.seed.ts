@@ -13,6 +13,7 @@
  * 회사/사용자 PK를 바꾼 뒤에는 기존 `mock_*` 행이 남을 수 있음 — 필요 시 DB reset 후 시드.
  */
 import "dotenv/config";
+import { createHash } from "node:crypto";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
@@ -60,6 +61,9 @@ export const MOCK_KEYS = {
     appInstalled: "appInstalled",
     purchaseAmountBand: "purchaseAmountBand",
     ageBand: "ageBand",
+    emailConsent: "emailConsent",
+    smsConsent: "smsConsent",
+    kakaoConsent: "kakaoConsent",
   } as const,
   customerCount: 1000,
 } as const;
@@ -84,7 +88,6 @@ export const MOCK_KEYS_PARTNER = {
   userName: "박준호",
   userPasswordPlain: MOCK_KEYS.userPasswordPlain,
   customerCount: 50,
-  customerIdPrefix: "cust_partner",
   customerEmailDomain: "mail.partner.kr",
 } as const;
 
@@ -96,6 +99,11 @@ export const MOCK_KEYS_PARTNER_MEMBER = {
   userName: "정하은",
   userPasswordPlain: MOCK_KEYS.userPasswordPlain,
 } as const;
+
+const CONSENT_STATUS_OPTIONS = [
+  { code: "OPT_IN", label: "동의" },
+  { code: "OPT_OUT", label: "미동의" },
+] as const;
 
 const NEW_CUSTOMER_VISIT_OPTIONS = [
   { code: "New", label: "신규" },
@@ -760,6 +768,38 @@ const PARTNER_ATTRIBUTE_FIELD_DEFS = EASMO_ATTRIBUTE_FIELD_DEFS.filter((def) =>
   PARTNER_ATTRIBUTE_FIELD_KEYS.includes(def.fieldKey),
 );
 
+/** 회사 공통: `CustomerConsent` 채널과 1:1 `consentChannel` */
+const consentFieldDefs = (fieldKeys: (typeof MOCK_KEYS)["fieldKeys"]) =>
+  [
+    {
+      fieldKey: fieldKeys.emailConsent,
+      label: "이메일 수신 동의",
+      storageKind: FieldStorageKind.CONSENT,
+      dataType: FieldDataType.ENUM,
+      consentChannel: ConsentChannel.EMAIL,
+      options: [...CONSENT_STATUS_OPTIONS],
+      segmentable: true,
+    },
+    {
+      fieldKey: fieldKeys.smsConsent,
+      label: "SMS 수신 동의",
+      storageKind: FieldStorageKind.CONSENT,
+      dataType: FieldDataType.ENUM,
+      consentChannel: ConsentChannel.SMS,
+      options: [...CONSENT_STATUS_OPTIONS],
+      segmentable: true,
+    },
+    {
+      fieldKey: fieldKeys.kakaoConsent,
+      label: "카카오 수신 동의",
+      storageKind: FieldStorageKind.CONSENT,
+      dataType: FieldDataType.ENUM,
+      consentChannel: ConsentChannel.KAKAO,
+      options: [...CONSENT_STATUS_OPTIONS],
+      segmentable: true,
+    },
+  ] as const;
+
 async function seedCompanyFieldMetadata(
   companyId: string,
   options: TenantFieldMetadataOptions,
@@ -780,11 +820,14 @@ async function seedCompanyFieldMetadata(
         ]
       : []),
     ...options.attributeDefs,
+    ...consentFieldDefs(fieldKeys),
   ];
 
   const fieldKeysInUse = new Set(fieldDefs.map((d) => d.fieldKey));
 
   for (const def of fieldDefs) {
+    const consentChannel =
+      "consentChannel" in def ? def.consentChannel : null;
     await prisma.companyCustomerField.upsert({
       where: {
         companyId_fieldKey: { companyId, fieldKey: def.fieldKey },
@@ -796,6 +839,7 @@ async function seedCompanyFieldMetadata(
         storageKind: def.storageKind,
         dataType: def.dataType,
         coreColumn: "coreColumn" in def ? def.coreColumn : null,
+        consentChannel,
         options: "options" in def ? def.options : undefined,
         segmentable: def.segmentable,
       },
@@ -804,6 +848,7 @@ async function seedCompanyFieldMetadata(
         storageKind: def.storageKind,
         dataType: def.dataType,
         coreColumn: "coreColumn" in def ? def.coreColumn : null,
+        consentChannel,
         options: "options" in def ? def.options : undefined,
         segmentable: def.segmentable,
       },
@@ -938,13 +983,18 @@ async function seedPartnerMemberUser() {
 type CustomerBulkTarget = {
   companyId: string;
   customerCount: number;
-  customerIdPrefix: string;
   customerEmailDomain: string;
   profile: CustomerSeedProfile;
 };
 
-function formatCustomerId(prefix: string, n: number) {
-  return `${prefix}_${padCustomerNo(n)}`;
+/** 시드용 `Customer.id` — 숫자만, 테넌트·순번에서 추측 불가 (재현 가능) */
+function seedOpaqueNumericCustomerId(companyId: string, n: number): string {
+  const digest = createHash("sha256")
+    .update(`easmo-customer-id:v1:${companyId}:${n}`)
+    .digest();
+  const mod = 900_000_000_000_000n;
+  const base = 100_000_000_000_000n;
+  return ((digest.readBigUInt64BE(0) % mod) + base).toString();
 }
 
 function buildCustomerCore(
@@ -1051,13 +1101,7 @@ async function refreshSparseCustomerAttributes(target: CustomerBulkTarget) {
 }
 
 async function seedCustomersBulk(target: CustomerBulkTarget, force: boolean) {
-  const {
-    companyId,
-    customerCount,
-    customerIdPrefix,
-    customerEmailDomain,
-    profile,
-  } = target;
+  const { companyId, customerCount, customerEmailDomain, profile } = target;
 
   const existing = await prisma.customer.count({ where: { companyId } });
   if (existing >= customerCount && !force) {
@@ -1087,7 +1131,7 @@ async function seedCustomersBulk(target: CustomerBulkTarget, force: boolean) {
 
     for (let i = 0; i < BATCH && offset + i < customerCount; i++) {
       const n = offset + i + 1;
-      const customerId = formatCustomerId(customerIdPrefix, n);
+      const customerId = seedOpaqueNumericCustomerId(companyId, n);
 
       customers.push(
         buildCustomerCore(n, profile, companyId, customerId, customerEmailDomain),
@@ -1138,7 +1182,6 @@ async function main() {
     {
       companyId: MOCK_KEYS.companyId,
       customerCount: MOCK_KEYS.customerCount,
-      customerIdPrefix: "cust_easmo",
       customerEmailDomain: "demo.easmo.kr",
       profile: "easmo",
     },
@@ -1151,7 +1194,6 @@ async function main() {
     {
       companyId: MOCK_KEYS_PARTNER.companyId,
       customerCount: MOCK_KEYS_PARTNER.customerCount,
-      customerIdPrefix: MOCK_KEYS_PARTNER.customerIdPrefix,
       customerEmailDomain: MOCK_KEYS_PARTNER.customerEmailDomain,
       profile: "partner",
     },

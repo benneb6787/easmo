@@ -93,6 +93,46 @@ export const ApiErrors40 = {
     message: "동일 fieldKey에 대한 filter가 중복되었습니다.",
     httpStatus: 400,
   },
+  invalidCustomerBody: {
+    code: "40000017",
+    message: "고객 요청 본문 형식이 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  unknownCustomerField: {
+    code: "40000018",
+    message: "정의되지 않은 고객 fieldKey입니다.",
+    httpStatus: 400,
+  },
+  invalidCustomerFieldValue: {
+    code: "40000019",
+    message: "고객 필드 값이 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  customerFieldRequired: {
+    code: "40000020",
+    message: "필수 고객 필드가 누락되었거나 비어 있습니다.",
+    httpStatus: 400,
+  },
+  customerBodyFieldNotAllowed: {
+    code: "40000021",
+    message: "고객 본문에 포함할 수 없는 fieldKey입니다.",
+    httpStatus: 400,
+  },
+  invalidCustomerDeleteBody: {
+    code: "40000022",
+    message: "고객 삭제 요청 본문 형식이 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  customerDeleteIdsEmpty: {
+    code: "40000023",
+    message: "삭제할 고객 id가 없습니다.",
+    httpStatus: 400,
+  },
+  customerDeleteIdsExceedMax: {
+    code: "40000024",
+    message: "한 번에 삭제할 수 있는 고객 수를 초과했습니다.",
+    httpStatus: 400,
+  },
 } as const satisfies Record<string, ApiErrorDefinition>;
 
 /** 인증 — prefix `41` */
@@ -140,6 +180,20 @@ export const ApiErrors44 = {
     message: "회사를 찾을 수 없습니다.",
     httpStatus: 404,
   },
+  customerNotFound: {
+    code: "44000002",
+    message: "고객을 찾을 수 없습니다.",
+    httpStatus: 404,
+  },
+} as const satisfies Record<string, ApiErrorDefinition>;
+
+/** 충돌·중복 — prefix `49` */
+export const ApiErrors49 = {
+  customerIdentifierDuplicate: {
+    code: "49000001",
+    message: "이미 사용 중인 고객 식별값입니다.",
+    httpStatus: 409,
+  },
 } as const satisfies Record<string, ApiErrorDefinition>;
 
 /** 서버 오류 — prefix `50` */
@@ -184,6 +238,26 @@ export const ApiErrors50 = {
     message: "비밀번호 변경에 실패했습니다.",
     httpStatus: 500,
   },
+  customerDetailFailed: {
+    code: "50000009",
+    message: "고객 상세 조회에 실패했습니다.",
+    httpStatus: 500,
+  },
+  customerCreateFailed: {
+    code: "50000010",
+    message: "고객 등록에 실패했습니다.",
+    httpStatus: 500,
+  },
+  customerUpdateFailed: {
+    code: "50000011",
+    message: "고객 수정에 실패했습니다.",
+    httpStatus: 500,
+  },
+  customerDeleteFailed: {
+    code: "50000012",
+    message: "고객 삭제에 실패했습니다.",
+    httpStatus: 500,
+  },
 } as const satisfies Record<string, ApiErrorDefinition>;
 
 export const ApiErrorCatalog = {
@@ -191,6 +265,7 @@ export const ApiErrorCatalog = {
   ...ApiErrors41,
   ...ApiErrors43,
   ...ApiErrors44,
+  ...ApiErrors49,
   ...ApiErrors50,
 } as const;
 

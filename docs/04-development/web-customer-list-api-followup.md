@@ -1,6 +1,28 @@
-# 고객 목록 API 변경 — Web 연동 가이드 (일부 반영)
+# 고객 목록 API 변경 — Web 연동 가이드
 
-server 목록 API·목업 시드가 고객 식별자·목록 합의(플랜 v3) 방향으로 갱신되었습니다. **기본 목록·검색·무한 스크롤**은 `lib/api` + `lib/map` + Route Handler 패턴으로 반영됨 ([web-api-client.md](./web-api-client.md)). 아래 **컬럼 메타·정렬·필터**는 아직 미연동입니다.
+server 목록 API·목업 시드가 고객 식별자·목록 합의(플랜 v3) 방향으로 갱신되었습니다. Web 연동은 [web-api-client.md](./web-api-client.md) 패턴을 따릅니다.
+
+## Web 구현 스냅샷 (2026-12, 파일 업로드 제외)
+
+| 기능 | 상태 | 코드·비고 |
+|------|------|-----------|
+| 목록 RSC + 클라이언트 refetch | ✅ | `customers/page.tsx`, `useCustomerList` |
+| 검색 (`search`, debounce) | ✅ | `CustomerToolbar` — 식별값·고객명(컬럼 노출 시) |
+| 무한 스크롤 | ✅ | `pageIndex` / `hasNextPage`, DataGrid infinite |
+| 컬럼 설정 (`list-columns`) | ✅ | `SettingColumnContext`, `POST /api/company` |
+| 목록 다중 삭제 | ✅ | 관리자 · 삭제 모드 · `DELETE /api/customers` |
+| 고객 등록 | ✅ | `/customers/new` → `POST /api/customers` |
+| 고객 상세 + **상세에서 수정** | ✅ | `/customers/[id]` — **별도 `/edit` 라우트 없음** ([CRM-02](../03-ui/crm/CRM-02-customer-detail.md) §8) |
+| SSR/조회 오류 UI | ✅ | `CustomerError`, 상세 `44000002` → `not-found` |
+| 파일 가져오기 (CRM-05) | ⏳ | `FileUploadPopup` 플레이스홀더만 |
+| 컬럼 메타 `fixed`/`sortable`/`filterable` | ⏳ | DTO·map 미확장 |
+| 헤더 정렬·필터 UI + BFF 쿼리 | ⏳ | [web-customer-verification-checklist.md](./web-customer-verification-checklist.md) §1·§2 |
+
+고객 화면 최종 QA 체크리스트: [web-customer-verification-checklist.md](./web-customer-verification-checklist.md).
+
+---
+
+아래 **컬럼 메타·정렬·필터** Web UI·프록시는 아직 미연동입니다.
 
 ## 1. `GET /api/v1/customers` 응답 `columns[]`
 
@@ -51,7 +73,7 @@ server 목록 API·목업 시드가 고객 식별자·목록 합의(플랜 v3) �
     ],
     "rows": [
       {
-        "id": "cust_easmo_000001",
+        "id": "560299192940260",
         "companyCustomerId": "EASM-000001",
         "name": "김민준",
         "email": "contact.000001@demo.easmo.kr",

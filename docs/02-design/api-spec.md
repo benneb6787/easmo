@@ -81,7 +81,8 @@
 | POST | `/api/v1/customers` | 등록 |
 | GET | `/api/v1/customers/:id` | 상세 (필드별 `raw`·`display`, 속성·동의·이력) |
 | PATCH | `/api/v1/customers/:id` | 수정 (body는 **raw** 값) |
-| DELETE | `/api/v1/customers/:id` | 논리 삭제 |
+| DELETE | `/api/v1/customers` | 논리 삭제 (body `ids[]`, 다건) |
+| DELETE | `/api/v1/customers/:id` | 논리 삭제 (단건, 목표·미구현 시 `ids` 1건으로 상단 API 사용) |
 | GET | `/api/v1/company/customer-fields` | 고객 필드 정의 목록 |
 | PUT | `/api/v1/company/customer-fields` | 필드 정의 일괄 저장 (회사 관리자) |
 | GET | `/api/v1/company/list-columns` | §3.1.1 — 전체 필드 + 목록 사용 여부·순서 |
