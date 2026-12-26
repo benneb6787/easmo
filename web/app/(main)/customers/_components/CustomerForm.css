@@ -1,0 +1,10 @@
+/**
+ * Radix ScrollArea viewport wraps content in display:table.
+ * min-h-full on the form needs the content wrapper at least viewport-tall
+ * so mt-auto pins actions to the bottom when content is short.
+ */
+.customer-form-scroll.rt-ScrollAreaRoot > .rt-ScrollAreaViewport > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+}

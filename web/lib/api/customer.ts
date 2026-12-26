@@ -86,6 +86,83 @@ export async function getCustomer(
     );
 }
 
+export type CustomerWriteBody = Record<string, string | null>;
+
+export async function createCustomer(
+    body: CustomerWriteBody,
+    options?: RequestInit,
+): Promise<ApiResult<CustomerDetailResult>> {
+    return requestApi(
+        "/customers",
+        {
+            method: "POST",
+            body: JSON.stringify(body),
+            ...options,
+        },
+        parseCustomerDetail,
+    );
+}
+
+export async function patchCustomer(
+    customerId: string,
+    body: CustomerWriteBody,
+    options?: RequestInit,
+): Promise<ApiResult<CustomerDetailResult>> {
+    const trimmed = customerId.trim();
+    return requestApi(
+        `/customers/${encodeURIComponent(trimmed)}`,
+        {
+            method: "PATCH",
+            body: JSON.stringify(body),
+            ...options,
+        },
+        parseCustomerDetail,
+    );
+}
+
+export type CustomerDeleteResult = {
+    deletedIds: string[];
+    skippedIds: string[];
+};
+
+type CustomerDeleteApiPayload = {
+    data: CustomerDeleteResult;
+};
+
+function parseCustomerDelete(json: unknown): CustomerDeleteResult | null {
+    if (typeof json !== "object" || json === null) {
+        return null;
+    }
+    const payload = json as CustomerDeleteApiPayload;
+    const data = payload.data;
+    if (
+        typeof data !== "object"
+        || data === null
+        || !Array.isArray(data.deletedIds)
+        || !Array.isArray(data.skippedIds)
+        || !data.deletedIds.every((id) => typeof id === "string")
+        || !data.skippedIds.every((id) => typeof id === "string")
+    ) {
+        return null;
+    }
+    return data;
+}
+
+export async function deleteCustomers(
+    ids: string[],
+    options?: RequestInit,
+): Promise<ApiResult<CustomerDeleteResult>> {
+    return requestApi(
+        "/customers",
+        {
+            method: "DELETE",
+            body: JSON.stringify({ ids }),
+            ...options,
+        },
+        parseCustomerDelete,
+    );
+}
+
 export async function getCustomers(
     searchParams: CustomerListQuery,
     options?: RequestInit | undefined,

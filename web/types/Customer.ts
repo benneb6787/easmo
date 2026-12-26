@@ -25,6 +25,11 @@ export type CustomerInfo = {
     id: string;
 } & Record<string, string>;
 
+export type CustomerDeleteResult = {
+    skippedIds: string[];
+    deletedIds: string[];
+};
+
 export function emptyCustomersList(): CustomersList {
     return {
         columns: [],

@@ -6,11 +6,13 @@ import { loadAppSessionFromApi } from "@/lib/auth/app-session";
 
 import { getCustomers } from "@/lib/api/customer";
 import { mapCustomerList } from "@/lib/map/customers";
-import { emptyCustomersList, type CustomersList } from "@/types/Customer";
+import { type CustomersList } from "@/types/Customer";
 
 import { getCompanyListColumns } from "@/lib/api/company";
 import { mapCompanyListColumns } from "@/lib/map/company";
 import { emptyCompanyListColumns, type CompanyListColumnsData } from "@/types/Company";
+
+import CustomerError from "./_components/CustomerError";
 
 export default function CustomersPage() {
     const breadcrumb = getBreadcrumb("customers");
@@ -40,7 +42,11 @@ async function Customers(): Promise<React.ReactNode> {
     if(result.ok) {
         initialCustomers = mapCustomerList(result.data);
     } else {
-        initialCustomers = emptyCustomersList();
+        const { errorCode, errorMessage } = result;
+
+        return (
+            <CustomerError message={errorMessage} />
+        )
     }
 
     const companyListColumnsResult = await getCompanyListColumns();

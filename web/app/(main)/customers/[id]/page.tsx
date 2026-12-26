@@ -7,9 +7,11 @@ import { mapCompanyListColumns } from "@/lib/map/company";
 import { emptyCompanyListColumns, CompanyListColumnsData } from "@/types/Company";
 import { getCustomer } from "@/lib/api/customer";
 import { mapCustomerInfo } from "@/lib/map/customers";
-import { emptyCustomerInfo, CustomerInfo } from "@/types/Customer";
+import { CustomerInfo } from "@/types/Customer";
 import CustomerDetail from "./_components/CustomerDetail";
 
+import CustomerError from "../_components/CustomerError";
+import { notFound } from "next/navigation";
 
 export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -39,10 +41,20 @@ export async function CustomerDetailWrapper({ id }: { id: string }): Promise<Rea
     if(customerResult.ok) {
         customer = mapCustomerInfo(customerResult.data);
     } else {
-        customer = emptyCustomerInfo();
+        const { errorCode, errorMessage } = customerResult;
+
+        if(errorCode === "44000002") {
+            notFound();
+        }
+        return (
+            <CustomerError message={errorMessage} />
+        )
     }
 
     return (
-        <CustomerDetail companyListColumns={companyListColumns} customer={customer} />
+        <CustomerDetail 
+            companyListColumns={companyListColumns} 
+            customer={customer} 
+        />
     );
 }
