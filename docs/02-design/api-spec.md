@@ -135,14 +135,26 @@
 - `rows[]`: `id` + `columns`에 등장하는 각 `fieldKey`를 **최상위 프로퍼티**로 둔 객체. 값은 UI 표시 문자열(ENUM은 `options`의 `label`, 빈 값은 `—`).
 - 저장·수정 API는 **raw** 값을 사용한다. 상세·편집 응답에서 raw/display를 구분할 수 있다 ([database-schema.md](./database-schema.md) §3.3).
 
+### 공통 파일 저장소
+
+| 메서드 | 경로 | 설명 |
+|--------|------|------|
+| POST | `/api/v1/files/upload` | multipart `file` → `server/storage/uploads` (파일명: `{userId}_{원본베이스}_{YYYYMMDDHHmmss}{확장자}`) |
+| GET | `/api/v1/files/download` | 쿼리 `fileName`·`downloadAs`·`deleteAfter`로 `storage/downloads` 파일 스트리밍 |
+
+세션 필수. 가져오기 작업 API는 업로드 API로 받은 `storedFileName`을 참조할 수 있다.
+
 ### 가져오기
 
 | 메서드 | 경로 | 설명 |
 |--------|------|------|
-| POST | `/api/v1/customers/import/jobs` | 파일 업로드·작업 생성 |
+| POST | `/api/v1/customers/import/jobs` | `storedFileName` 참조·파싱·작업 생성 |
 | GET | `/api/v1/customers/import/jobs/:jobId` | 작업 상태 |
-| POST | `/api/v1/customers/import/jobs/:jobId/mapping` | 컬럼·동의 매핑 저장 |
-| POST | `/api/v1/customers/import/jobs/:jobId/preview` | 미리보기 |
+| GET | `/api/v1/customers/import/jobs/:jobId/columns` | 스테이징 파일 컬럼(헤더) 목록 |
+| POST | `/api/v1/customers/import/jobs/:jobId/mapping` | 컬럼 매핑 저장 |
+| GET | `/api/v1/customers/import/jobs/:jobId/preview/summary` | 검증 건수 요약 (저장 없음) |
+| GET | `/api/v1/customers/import/jobs/:jobId/preview/rows` | 검증 행 페이지 (저장 없음) |
+| POST | `/api/v1/customers/import/jobs/:jobId/validation-errors/export` | 완료 후 검증 오류 CSV 생성 |
 | POST | `/api/v1/customers/import/jobs/:jobId/execute` | 실행 |
 | GET | `/api/v1/customers/import/jobs/:jobId/rows` | 행별 결과 |
 

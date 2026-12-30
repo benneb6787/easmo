@@ -1,6 +1,6 @@
 # 고객 Web — 목록·폼 최종 확인 체크리스트
 
-고객 CRM Web 1차 구현(파일 업로드·가져오기 제외) 이후, **최종 QA·연동 마무리** 때 확인할 항목입니다.  
+고객 CRM Web **목록·상세·가져오기** 구현 이후, **최종 QA·연동 마무리** 때 확인할 항목입니다.  
 현재 반영 상태: [web-customer-list-api-followup.md](./web-customer-list-api-followup.md) § «Web 구현 스냅샷».
 
 ---
@@ -69,12 +69,12 @@
 | 상세 편집 | 관리자만 편집·«변경» PATCH; MEMBER readOnly |
 | 별도 수정 URL | **없음** — CRM-04 라우트 미사용 ([CRM-02 §8](../03-ui/crm/CRM-02-customer-detail.md)) |
 | 오류 | `44000002` → not-found; 그 외 `CustomerError`; 목록 SSR 실패 동일 |
-| 가져오기 | CRM-05 / `FileUploadPopup` — **미구현** |
+| 가져오기 | [CRM-05](../03-ui/crm/CRM-05-customer-import.md) — 4단계 위자드, 스테퍼(md+), STEP4 잠금, 부분 매핑·`isFixed` 식별 필드 |
 
 ---
 
 ## 5. 참고 링크
 
-- UI 명세: [CRM-01](../03-ui/crm/CRM-01-customer-list.md), [CRM-02](../03-ui/crm/CRM-02-customer-detail.md)
+- UI 명세: [CRM-01](../03-ui/crm/CRM-01-customer-list.md), [CRM-02](../03-ui/crm/CRM-02-customer-detail.md), [CRM-05](../03-ui/crm/CRM-05-customer-import.md)
 - API 연동 잔여: [web-customer-list-api-followup.md](./web-customer-list-api-followup.md)
 - 코드 루트: `web/app/(main)/customers/`
