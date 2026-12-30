@@ -77,20 +77,82 @@ HTTP 상태: `400` 검증, `401` 미인증, `403` 권한, `404` 없음, `409` �
 |--------|------|------|
 | GET | `/api/v1/customers` | 목록·검색·필터·정렬 |
 | POST | `/api/v1/customers` | 등록 |
-| GET | `/api/v1/customers/:id` | 상세 (속성·동의·이력) |
-| PATCH | `/api/v1/customers/:id` | 수정 |
-| DELETE | `/api/v1/customers/:id` | 논리 삭제 |
-| GET | `/api/v1/company/list-columns` | 목록 컬럼 설정 조회 |
-| PUT | `/api/v1/company/list-columns` | 목록 컬럼 설정 저장 |
+| GET | `/api/v1/customers/:id` | 상세 (필드별 `raw`·`display`, 속성·동의·이력) |
+| PATCH | `/api/v1/customers/:id` | 수정 (body는 **raw** 값) |
+| DELETE | `/api/v1/customers` | 논리 삭제 (body `ids[]`, 다건) |
+| DELETE | `/api/v1/customers/:id` | 논리 삭제 (단건, 목표·미구현 시 `ids` 1건으로 상단 API 사용) |
+| GET | `/api/v1/company/customer-fields` | 고객 필드 정의 목록 |
+| PUT | `/api/v1/company/customer-fields` | 필드 정의 일괄 저장 (회사 관리자) |
+| GET | `/api/v1/company/list-columns` | §3.1.1 — 전체 필드 + 목록 사용 여부·순서 |
+| PUT | `/api/v1/company/list-columns` | §3.1.1 — 목록 노출 컬럼 저장 (고정 필드 제외) |
+
+### 3.1.1 고객 목록 컬럼 설정
+
+`GET` / `PUT` 성공 시 `data`:
+
+- `maxListColumns`: `CompanyPolicy.maxListColumns`. `CompanyListColumn`에 저장되는 **선택 컬럼** 최대 개수. 그리드 **식별자 고정 열**(`CompanyPolicy.customerIdentifierField`)은 이 상한·카운트에 포함하지 않음. 기본 **10**. 회사 관리자는 조회만 하며, 변경은 **시스템 관리자** (`PATCH /api/v1/admin/companies/:companyId/policy`).
+- `selectedListColumnCount`: 현재 목록에 노출 중인 **선택 컬럼** 개수 (`PUT` body `fieldKeys.length`와 동일). `isFixed === true`인 식별자 열은 포함하지 않음. UI 상한 표시는 `selectedListColumnCount / maxListColumns`를 사용한다.
+- `fields[]`: `CompanyCustomerField` 전체. `listSortOrder`가 `null`이면 목록 미사용. `customerIdentifierField`는 DB에 없어도 `listSortOrder: 0`, `isFixed: true`. **선택 컬럼**은 `CompanyListColumn.sortOrder + 1`. 사용 중 필드가 앞에 정렬됨.
+- `fields[].isFixed`: `customerIdentifierField`이면 `true` — 컬럼 설정에서 해제·`PUT` 본문 포함 불가.
+
+그리드 렌더는 `GET /api/v1/customers`의 `columns[]`·`rows`와 동일한 필드·순서를 따른다 (§3.2). 식별자 열은 `columns[].fixed === true`.
+
+`PUT` body: `{ "fieldKeys": ["name", "…"] }` — 배열 순서가 선택 컬럼 순서. 시스템 예약 `fieldKey`(예: `id`)·미정의 `fieldKey`·중복 불가. `fieldKeys.length`는 `maxListColumns` 이하여야 함. 빈 배열이면 선택 컬럼 없음(식별자 열만 표시).
+
+`PUT`은 **회사 관리자**(`CompanyUser.role === COMPANY_ADMIN`)만 허용. `GET`은 소속 사용자 전원(MEMBER 포함).
+
+### 3.2 고객 목록 응답 (표시값)
+
+`GET /api/v1/customers` 성공 시 `data` 예시:
+
+```json
+{
+  "columns": [
+    {
+      "fieldKey": "name",
+      "label": "고객명",
+      "dataType": "TEXT"
+    },
+    {
+      "fieldKey": "grade",
+      "label": "등급",
+      "dataType": "ENUM"
+    }
+  ],
+  "rows": [
+    {
+      "id": "cuid",
+      "name": "김OO",
+      "grade": "VIP"
+    }
+  ]
+}
+```
+
+- `columns`: `CompanyListColumn` 순서 + `CompanyCustomerField` 메타. `fieldKey`는 DataGrid `dataField`와 동일.
+- `rows[]`: `id` + `columns`에 등장하는 각 `fieldKey`를 **최상위 프로퍼티**로 둔 객체. 값은 UI 표시 문자열(ENUM은 `options`의 `label`, 빈 값은 `—`).
+- 저장·수정 API는 **raw** 값을 사용한다. 상세·편집 응답에서 raw/display를 구분할 수 있다 ([database-schema.md](./database-schema.md) §3.3).
+
+### 공통 파일 저장소
+
+| 메서드 | 경로 | 설명 |
+|--------|------|------|
+| POST | `/api/v1/files/upload` | multipart `file` → `server/storage/uploads` (파일명: `{userId}_{원본베이스}_{YYYYMMDDHHmmss}{확장자}`) |
+| GET | `/api/v1/files/download` | 쿼리 `fileName`·`downloadAs`·`deleteAfter`로 `storage/downloads` 파일 스트리밍 |
+
+세션 필수. 가져오기 작업 API는 업로드 API로 받은 `storedFileName`을 참조할 수 있다.
 
 ### 가져오기
 
 | 메서드 | 경로 | 설명 |
 |--------|------|------|
-| POST | `/api/v1/customers/import/jobs` | 파일 업로드·작업 생성 |
+| POST | `/api/v1/customers/import/jobs` | `storedFileName` 참조·파싱·작업 생성 |
 | GET | `/api/v1/customers/import/jobs/:jobId` | 작업 상태 |
-| POST | `/api/v1/customers/import/jobs/:jobId/mapping` | 컬럼·동의 매핑 저장 |
-| POST | `/api/v1/customers/import/jobs/:jobId/preview` | 미리보기 |
+| GET | `/api/v1/customers/import/jobs/:jobId/columns` | 스테이징 파일 컬럼(헤더) 목록 |
+| POST | `/api/v1/customers/import/jobs/:jobId/mapping` | 컬럼 매핑 저장 |
+| GET | `/api/v1/customers/import/jobs/:jobId/preview/summary` | 검증 건수 요약 (저장 없음) |
+| GET | `/api/v1/customers/import/jobs/:jobId/preview/rows` | 검증 행 페이지 (저장 없음) |
+| POST | `/api/v1/customers/import/jobs/:jobId/validation-errors/export` | 완료 후 검증 오류 CSV 생성 |
 | POST | `/api/v1/customers/import/jobs/:jobId/execute` | 실행 |
 | GET | `/api/v1/customers/import/jobs/:jobId/rows` | 행별 결과 |
 

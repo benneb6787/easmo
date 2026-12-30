@@ -12,3 +12,35 @@ alwaysApply: false
 - 불필요한 useEffect 사용을 지양한다.
 - API 호출과 UI 로직을 적절히 분리한다.
 - 기존 프로젝트의 구조와 패턴을 우선한다.
+
+## 레이어 배치 (`web/`)
+
+기능 추가·리팩터 전 **`docs/04-development/web-layer-conventions.md`** 를 따른다.
+
+- **조회:** RSC/layout → `lib/api` 직접 후 `lib/map`; 클라이언트 → `fetch("/api/...")` + `app/api` Route Handler (`lib/api` **함수** import 금지). Route Handler는 map 후 앱 모델 JSON 반환.
+- **actions:** 기본 mutation·폼·`redirect`; 클라이언트 조회 thin action은 예외(사유 주석).
+- **타입:** HTTP DTO → `lib/api`; DTO→앱 map → `lib/map`; 앱/UI 모델·UI 공유 쿼리 → `types` 또는 colocate; `types/`에 Context·훅 금지.
+- **utils:** 도메인 무관 순수 함수만; 라우트·config 의존은 `lib/`.
+
+## className 줄바꿈
+
+- `className`: **1–7번( Layout~Typography )은 한 row**, **8번 Interaction·9번 Animation**은 family당 row. 조건 없고 논리 3줄 이하 → `` `…` ``, 그 외 → `{["…"].join(" ")}`. 상세: `.cursor/skills/easmo-classname-format/SKILL.md`
+
+## UI 컴포넌트 스타일 (DS-07)
+
+### 안티 패턴 — `ring` · `shadow`
+
+공통 UI·레이아웃 컴포넌트(`web/components/**`)와 페이지 스타일 작성 시 아래는 **사용하지 않는다**.
+
+- `shadow-sm`, `shadow-md`, `shadow-lg`, `shadow-xl` 등 **drop shadow**
+- `ring`, `ring-*`, `ring-offset-*` (Tailwind ring = **box-shadow** 기반 포커스 링)
+- shadcn 기본값 복사 시 붙는 `shadow-*` / `ring-*` 조합
+
+### 권장 패턴
+
+- 면 구분: `border border-border` + `shadow-none`
+- 포커스: `web/components/constants/focus-styles.ts` (`focusVisibleOutlineBase` 등). 입력은 `focusVisibleInputBorder` (`--ring`·`ring-*` 미사용). 신규 인터랙티브 UI 시 `.cursor/skills/easmo-interactive-focus/SKILL.md` 참고
+- 오류: `aria-invalid:border-destructive aria-invalid:ring-0` (테두리만)
+- 팝오버·모달·드롭다운: `bg-popover border border-border shadow-none`
+
+기준 구현: `web/components/ui/Button.tsx`, `Input.tsx`, `AlertDialog.tsx`. 상세는 `docs/03-ui/design-system/DESIGN-07-component-styles.md`.

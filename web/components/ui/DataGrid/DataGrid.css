@@ -1,0 +1,52 @@
+/**
+ * Radix ScrollArea(horizontal) viewport wraps children in display:table,
+ * which grows to content height and breaks nested vertical ScrollArea sizing.
+ */
+.datagrid > .rt-ScrollAreaRoot > .rt-ScrollAreaViewport > div {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 100%;
+}
+
+/* Outer (horizontal) scroll: fill datagrid and cap height for nested body scroll */
+.datagrid > .rt-ScrollAreaRoot {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.datagrid-body-scroll {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.datagrid-body-scroll > .rt-ScrollAreaRoot {
+    height: 100%;
+    min-height: 0;
+}
+
+.datagrid-body-scroll > .rt-ScrollAreaRoot > .rt-ScrollAreaViewport {
+    height: 100%;
+    min-height: 0;
+}
+
+/*
+ * Radix ScrollAreaContent (viewport 직계 div, display:table).
+ * min-height:0 을 여기에 주면 행 append 후 scrollHeight가 안 늘 수 있음.
+ */
+.datagrid-body-scroll > .rt-ScrollAreaRoot > .rt-ScrollAreaViewport > div {
+    min-height: auto;
+    height: auto;
+}
+
+/* 빈 데이터: 스크롤 콘텐츠가 세로 뷰포트 높이만큼 채워져 noData 텍스트를 가운데 배치 */
+.datagrid-body-scroll > .rt-ScrollAreaRoot > .rt-ScrollAreaViewport > div:has(.datagrid-body-empty) {
+    height: 100%;
+    min-height: 100%;
+}
+
+.datagrid .datagrid-body-cell-checkbox .rt-BaseCheckboxRoot {
+    cursor: pointer;
+}

@@ -5,7 +5,11 @@
 ## server
 
 - `DATABASE_URL` — PostgreSQL 연결 (Prisma 7 + adapter-pg)
-- 기타 키는 구현 단계에서 `.env.example`에 정의
+- `SESSION_SECRET` — 세션·토큰 관련 시크릿
+- `CORS_ORIGIN` — (선택) 웹 앱 오리진. 미설정 시 `http://localhost:3000`
+- `SESSION_TTL_MS` — (선택) 일반 로그인 세션 TTL, **밀리초**. 미설정 시 `86400000` (24시간)
+- `SESSION_REMEMBER_TTL_MS` — (선택) remember 로그인 세션 TTL, **밀리초**. 미설정 시 `2592000000` (30일)
+- 템플릿: `server/.env.example`
 
 ## web
 

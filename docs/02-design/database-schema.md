@@ -29,10 +29,13 @@
 | `Customer` | 고객 |
 | `CustomerAttribute` | 추가 속성 |
 | `CustomerConsent` | 수신 동의 |
-| `CustomerGroup` | 고객군 |
-| `CustomerGroupMember` | 고객군 멤버 |
-| `CustomerImportJob` | 가져오기 작업 |
-| `CustomerImportRow` | 가져오기 행 결과 |
+| `Segment` | 세그먼트 (조건 묶음) |
+| `CustomerGroup` | 추출 고객군 (세그먼트 조건 평가 결과·캠페인 대상 목록) |
+| `CustomerGroupMember` | 추출 고객군 멤버 |
+| `CustomerImportJob` | 가져오기 작업 (파일·만료·매핑 summary) |
+| `CustomerImportColumn` | 가져오기 파일 헤더(컬럼) 스테이징 |
+| `CustomerImportStagingRow` | 가져오기 원본 행 스테이징 (`values` Json) |
+| `CustomerImportRow` | 가져오기 실행 후 행별 결과 |
 | `Campaign` | 캠페인 |
 | `CampaignAudience` | 실행 대상 스냅샷 |
 | `CampaignAudienceMember` | 스냅샷 멤버 (PII 최소/식별자) |
@@ -120,6 +123,7 @@ model Company {
   campaigns        Campaign[]
   importJobs       CustomerImportJob[]
   auditLogs        AuditLog[]
+  sessions         Session[]
 }
 
 model User {
@@ -131,6 +135,26 @@ model User {
   updatedAt    DateTime @updatedAt
 
   companies CompanyUser[]
+  sessions  Session[]
+}
+
+model Session {
+  id            String   @id @default(cuid())
+  tokenHash     String   @unique
+  userId        String
+  companyId     String
+  companyUserId String
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyUser CompanyUser @relation(fields: [companyUserId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([companyUserId])
+  @@index([companyId])
+  @@index([expiresAt])
 }
 
 model CompanyUser {
@@ -144,6 +168,7 @@ model CompanyUser {
   company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   permissions UserPermission?
+  sessions    Session[]
 
   @@unique([companyId, userId])
   @@index([companyId])
@@ -268,19 +293,52 @@ model CustomerGroupMember {
 }
 
 model CustomerImportJob {
-  id        String          @id @default(cuid())
-  companyId String
-  status    ImportJobStatus @default(PENDING)
-  fileName  String
-  summary   Json?
-  createdById String?
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
+  id               String          @id @default(cuid())
+  companyId        String
+  status           ImportJobStatus @default(PENDING)
+  fileName         String
+  storedFileName   String
+  originalFileName String
+  fileKind         ImportFileKind
+  csvDelimiter     String          @default(",")
+  dataRowCount     Int             @default(0)
+  expiresAt        DateTime
+  summary          Json?
+  createdById      String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  rows    CustomerImportRow[]
+  company      Company                    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  rows         CustomerImportRow[]
+  columns      CustomerImportColumn[]
+  stagingRows  CustomerImportStagingRow[]
 
   @@index([companyId])
+  @@index([expiresAt])
+}
+
+model CustomerImportColumn {
+  id          String @id @default(cuid())
+  jobId       String
+  columnIndex Int
+  header      String
+
+  job CustomerImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, columnIndex])
+  @@index([jobId])
+}
+
+model CustomerImportStagingRow {
+  id        String @id @default(cuid())
+  jobId     String
+  rowNumber Int
+  values    Json
+
+  job CustomerImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, rowNumber])
+  @@index([jobId])
 }
 
 model CustomerImportRow {
