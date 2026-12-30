@@ -204,6 +204,125 @@ export async function findCustomerByExternalIdForCompany(
   });
 }
 
+function resolveIdentifierCoreColumn(field: CompanyCustomerField): string | null {
+  if (field.storageKind !== FieldStorageKind.CORE) {
+    return null;
+  }
+  return field.coreColumn ?? field.fieldKey;
+}
+
+function normalizeIdentifierLookupValue(
+  column: string,
+  value: string,
+): string {
+  const trimmed = value.trim();
+  if (column === "email") {
+    return trimmed.toLowerCase();
+  }
+  return trimmed;
+}
+
+/** 회사 식별 필드 값 → customerId (가져오기 미리보기용 인메모리 인덱스) */
+export async function loadCustomerIdentifierIndex(
+  companyId: string,
+  identifierFieldKey: string,
+  fieldDefs: CompanyCustomerField[],
+): Promise<Map<string, string>> {
+  const field = fieldDefs.find((f) => f.fieldKey === identifierFieldKey);
+  const map = new Map<string, string>();
+  if (!field) {
+    return map;
+  }
+
+  if (field.storageKind === FieldStorageKind.ATTRIBUTE) {
+    const rows = await prisma.customerAttribute.findMany({
+      where: {
+        companyId,
+        key: identifierFieldKey,
+        customer: { deletedAt: null },
+      },
+      select: { value: true, customerId: true },
+    });
+    for (const row of rows) {
+      const key = normalizeIdentifierLookupValue("text", row.value ?? "");
+      if (key !== "") {
+        map.set(key, row.customerId);
+      }
+    }
+    return map;
+  }
+
+  if (field.storageKind !== FieldStorageKind.CORE) {
+    return map;
+  }
+
+  const column = resolveIdentifierCoreColumn(field);
+  if (!column) {
+    return map;
+  }
+
+  const customers = await prisma.customer.findMany({
+    where: { companyId, deletedAt: null },
+    select: {
+      id: true,
+      externalId: true,
+      email: true,
+      phone: true,
+      name: true,
+    },
+  });
+
+  for (const customer of customers) {
+    let raw: string | null = null;
+    switch (column) {
+      case "externalId":
+        raw = customer.externalId;
+        break;
+      case "email":
+        raw = customer.email;
+        break;
+      case "phone":
+        raw = customer.phone;
+        break;
+      case "name":
+        raw = customer.name;
+        break;
+      default:
+        break;
+    }
+    if (raw === null || raw.trim() === "") {
+      continue;
+    }
+    map.set(normalizeIdentifierLookupValue(column, raw), customer.id);
+  }
+
+  return map;
+}
+
+export async function findCustomerByIdentifierValue(
+  companyId: string,
+  identifierFieldKey: string,
+  fieldDefs: CompanyCustomerField[],
+  identifierValue: string,
+) {
+  const index = await loadCustomerIdentifierIndex(
+    companyId,
+    identifierFieldKey,
+    fieldDefs,
+  );
+  const field = fieldDefs.find((f) => f.fieldKey === identifierFieldKey);
+  const column =
+    field?.storageKind === FieldStorageKind.CORE
+      ? (resolveIdentifierCoreColumn(field) ?? "text")
+      : "text";
+  const key = normalizeIdentifierLookupValue(column, identifierValue);
+  const customerId = index.get(key);
+  if (!customerId) {
+    return null;
+  }
+  return { id: customerId };
+}
+
 export async function createCustomerWithRelations(input: {
   companyId: string;
   customerId: string;
@@ -407,7 +526,7 @@ export async function findCustomers(
   take: number,
 ) {
   const where = buildWhere(filters);
-  const include = { attributes: true } as const;
+  const include = { attributes: true, consents: true } as const;
 
   if (!filters.sort) {
     return prisma.customer.findMany({
