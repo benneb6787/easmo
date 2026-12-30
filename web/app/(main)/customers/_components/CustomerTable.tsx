@@ -2,7 +2,7 @@ import DataGrid from "@/components/ui/DataGrid/DataGrid";
 import type { CustomerListColumn, CustomerListQuery, CustomerRow, CustomersList } from "@/types/Customer";
 import type { DataGridColumn } from "@/types/DataGrid";
 import type { CompanyListColumnsData, ListColumnField } from "@/types/Company";
-import { formatNumber } from "@/utils/number";
+import { formatNumber, formatPhoneNumber } from "@/utils/number";
 import Link from "next/link";
 
 function getDataGridColumns({
@@ -40,6 +40,33 @@ function getDataGridColumns({
                 cellTemplate: (fieldKey: keyof CustomerRow, row: CustomerRow) => {
                     const value = row[fieldKey] === "" ? "-" : formatNumber(row[fieldKey]);
                     return <div className="text-right">{value}</div>;
+                },
+            }
+        } else if(field?.storageKind === "CONSENT") {
+            return {
+                dataField: column.fieldKey as keyof CustomerRow,
+                caption: column.label,
+                minWidth: 120,
+                align: "left",
+                cellTemplate: (fieldKey: keyof CustomerRow, row: CustomerRow) => {
+                    if(row[fieldKey] === "동의") {
+                        return <span className="bg-badge text-badge-foreground font-bold rounded-md px-2 py-1 text-xs">{row[fieldKey]}</span>;
+                    } else if (row[fieldKey] === "미동의") {
+                        return <span className="bg-muted text-muted-foreground font-bold rounded-md px-2 py-1 text-xs">{row[fieldKey]}</span>;
+                    } else {
+                        return
+                    }
+                    
+                },
+            }
+        } else if(field?.fieldKey === "phone") {
+            return {
+                dataField: column.fieldKey as keyof CustomerRow,
+                caption: column.label,
+                minWidth: 120,
+                cellTemplate: (fieldKey: keyof CustomerRow, row: CustomerRow) => {
+                    const value = row[fieldKey] === "" ? "" : formatPhoneNumber(row[fieldKey]);
+                    return <span>{value}</span>;
                 },
             }
         } else {
@@ -92,6 +119,7 @@ export default function CustomerTable({
                 columns={columns}
                 keyExpr="id"
                 renderingMode="standard"
+                showColumnLines={true}
                 noDataText={errorMessage ?? "데이터가 없습니다."}
                 isLoading={isLoading}
                 selection={{

@@ -62,7 +62,7 @@
 | | 고객 상세 | CRM-02 | `/app/customers/[customerId]` |
 | | 고객 등록 | CRM-03 | `/app/customers/new` |
 | | 고객 수정 | CRM-04 | `/app/customers/[customerId]/edit` *(Web MVP: [CRM-02](../03-ui/crm/CRM-02-customer-detail.md) 상세에서 편집, `/edit` 미구현)* |
-| | 데이터 가져오기·결과 | CRM-05 | `/app/customers/import`, `/app/customers/import/[jobId]` |
+| | 데이터 가져오기·결과 | CRM-05 | `/app/customers/import` *(IA; **Web:** `/customers/upload`)* |
 | 세그먼트 | 목록 | SEG-01 | `/app/segments` |
 | | 생성 | SEG-02 | `/app/segments/new` |
 | | 상세 | SEG-03 | `/app/segments/[segmentId]` |

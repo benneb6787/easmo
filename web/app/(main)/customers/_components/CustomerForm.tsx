@@ -7,7 +7,7 @@ import FieldNumber from "@/components/ui/FieldNumberText";
 import FieldCombo from "@/components/ui/FieldCombo";
 import FieldCheck from "@/components/ui/FieldCheck";
 import ScrollArea from "@/components/ui/ScrollArea";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
 import "./CustomerForm.css";
 
 type CustomerInfoProps = {
@@ -29,12 +29,11 @@ export default function CustomerForm({
     onSubmit,
     children
 }: CustomerInfoProps) {
-    // console.log("changeScrollTop", changeScrollTop);
+    
     const [customerData, setCustomerData] = useState<CustomerInfo>(customer);
     const coreFields = companyListColumns.fields.filter((field) => field.storageKind === "CORE");
     const consentFiels = companyListColumns.fields.filter((field) => field.storageKind === "CONSENT");
     const nonCoreFields = companyListColumns.fields.filter((field) => field.storageKind !== "CORE" && field.storageKind !== "CONSENT");
-    const usedConsentFields = consentFiels.filter((field) => Object.keys(customerData).includes(field.fieldKey));
     const usedNonCoreFields = nonCoreFields.filter((field) => Object.keys(customerData).includes(field.fieldKey));
     const selectedFieldsKeys = usedNonCoreFields.map((field) => field.fieldKey);
 
@@ -75,12 +74,15 @@ export default function CustomerForm({
         setCustomerData(newCustomerData);
     }, [customerData]);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if(scrollTop > 0) {
             scrollAreaRef.current?.scrollTo({
                 top: scrollTop
             });
         }
+    }, [scrollTop]);
+
+    useEffect(() => {
         setCustomerData(customer);
     }, []);
 
@@ -112,7 +114,7 @@ export default function CustomerForm({
                             ))
                         }
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between h-6">
                         <div className="text-base font-bold cursor-default">부가 정보</div>
                         {
                             !readOnly && (
@@ -184,14 +186,14 @@ export default function CustomerForm({
                         "md:flex-row md:flex-wrap",
                     ].join(" ")}>
                         {
-                            usedConsentFields.map((field) => (                    
+                            consentFiels.map((field) => (       
                                 <FieldCombo 
                                     key={field.fieldKey} 
                                     label={field.label} 
                                     name={field.fieldKey}
                                     disabled={readOnly}
                                     items={field.options?.map((option) => ({ code: option.code, value: option.label })) || []} 
-                                    defaultValue={customerData[field.fieldKey]} 
+                                    defaultValue={customerData[field.fieldKey] ? customerData[field.fieldKey] : field.options?.[0]?.code || ""} 
                                     className="flex-0 basis-[calc(50%-8px)]" 
                                 />
                             ))

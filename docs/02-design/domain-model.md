@@ -24,7 +24,7 @@
 
 ### 2.2 고객·세그먼트·고객군
 
-`Customer`, `CustomerAttribute`, `CustomerConsent`, `Segment`, `CustomerGroup`, `CustomerGroupMember`, `CustomerImportJob`, `CustomerImportRow`
+`Customer`, `CustomerAttribute`, `CustomerConsent`, `Segment`, `CustomerGroup`, `CustomerGroupMember`, `CustomerImportJob`, `CustomerImportColumn`, `CustomerImportStagingRow`, `CustomerImportRow`
 
 ### 2.3 캠페인 및 승인
 

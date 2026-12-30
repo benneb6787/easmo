@@ -23,6 +23,17 @@
 | ✅ | GET | `/api/v1/company/list-columns` | 목록용 전체 필드 + 사용 중 컬럼 순서 |
 | ✅ | PUT | `/api/v1/company/list-columns` | 목록 헤더 노출 컬럼 저장 |
 | ✅ | PATCH | `/api/v1/admin/companies/:companyId/policy` | 회사별 목록 컬럼 상한(`maxListColumns`) 설정 |
+| ✅ | POST | `/api/v1/files/upload` | multipart 파일 → `storage/uploads` 저장 |
+| ✅ | GET | `/api/v1/files/download` | `storage/downloads` 정적 템플릿 다운로드 |
+| ✅ | POST | `/api/v1/customers/import/jobs` | 업로드 파일 파싱·가져오기 작업 생성 |
+| ✅ | GET | `/api/v1/customers/import/jobs/:jobId` | 가져오기 작업 상태 |
+| ✅ | GET | `/api/v1/customers/import/jobs/:jobId/columns` | 파일 헤더 컬럼 목록 |
+| ✅ | POST | `/api/v1/customers/import/jobs/:jobId/mapping` | fieldKey 컬럼 매핑 저장 |
+| ✅ | GET | `/api/v1/customers/import/jobs/:jobId/preview/summary` | 검증 건수 요약 (summary 미갱신) |
+| ✅ | GET | `/api/v1/customers/import/jobs/:jobId/preview/rows` | 검증 행 페이지 (columns·rows·meta) |
+| ✅ | POST | `/api/v1/customers/import/jobs/:jobId/validation-errors/export` | 완료 작업 검증 오류 CSV·`errorReportFileName` |
+| ✅ | POST | `/api/v1/customers/import/jobs/:jobId/execute` | 고객 반영 |
+| ✅ | GET | `/api/v1/customers/import/jobs/:jobId/rows` | 실행 후 행별 결과 |
 
 ---
 
@@ -873,3 +884,278 @@ Content-Type: application/json
 ### 인증·권한 (현재)
 
 미구현. 목표 명세: `SYSTEM_ADMIN` only. `PATCH /api/v1/company/policy`에서는 `maxListColumns` 변경 불가.
+
+---
+
+## POST `/api/v1/files/upload`
+
+클라이언트가 올린 파일을 **`server/storage/uploads`** 에 저장한다. 저장 파일명은 `{userId}_{원본 파일 베이스명}_{YYYYMMDDHHmmss}{확장자}` 로 고유화한다 (서버 로컬 시각).
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/files.routes.ts` |
+| Controller | `server/src/controllers/file.controller.ts` → `postFileUpload` |
+| 미들웨어 | `server/src/middleware/session-context.ts`, `server/src/middleware/upload-file.ts` (multer) |
+| 유틸 | `server/src/lib/stored-file-name.ts`, `server/src/lib/storage-paths.ts` |
+| Web 클라이언트 | `web/lib/api/files.ts` → `postFileUpload` |
+
+### 요청
+
+#### Body (multipart/form-data)
+
+| 필드 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `file` | **예** | file | 단일 파일. 최대 **50MB**. |
+| `originalFileName` | 아니오 | string | UI·저장 베이스명용 원본 파일명(UTF-8). 미지정 시 multipart `file` 파트의 filename 사용. Next Route Handler가 브라우저에서 받은 `File.name`을 그대로 넘길 때 사용. |
+
+#### 예시
+
+```http
+POST /api/v1/files/upload
+Content-Type: multipart/form-data; boundary=…
+Cookie: easmo_session=…
+
+(file 필드에 customers.xlsx)
+```
+
+### 성공 응답
+
+- HTTP `200`
+- `data.storedFileName`: 디스크에 저장된 파일명
+- `data.originalFileName`: 클라이언트가 보낸 원본명
+
+```json
+{
+  "data": {
+    "storedFileName": "clxxx_customers_20261227132200.xlsx",
+    "originalFileName": "customers.xlsx"
+  }
+}
+```
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 401 | `41000003` | 로그인이 필요합니다. | 세션 쿠키 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조 토큰 |
+| 400 | `40000025` | 업로드할 파일이 없습니다. | `file` 필드 누락 |
+| 400 | `40000027` | 업로드 파일 크기가 허용 한도를 초과했습니다. | 50MB 초과 |
+| 500 | `50000013` | 파일 업로드에 실패했습니다. | 기타 서버 오류 |
+
+### 인증·권한 (현재)
+
+- 세션 쿠키 필수 (`sessionContext`). 로그인한 사용자면 업로드 가능.
+
+---
+
+## GET `/api/v1/files/download`
+
+**`server/storage/downloads`** 아래 파일을 쿼리로 지정해 **바이너리 스트림**으로 내려준다. JSON 래핑 없음.
+
+### 구현 위치
+
+| 레이어 | 파일 |
+|--------|------|
+| Route | `server/src/routes/api/v1/files.routes.ts` |
+| Controller | `server/src/controllers/file.controller.ts` → `getFileDownload` |
+| Service | `server/src/services/file-download.service.ts` |
+| Web | `web/lib/api/files.ts` → `proxyFileDownload` (BFF 스트림 프록시), `web/utils/file-download.ts` → `buildAppFileDownloadPath` |
+
+### Query
+
+| 이름 | 필수 | 타입 | 설명 |
+|------|------|------|------|
+| `fileName` | **예** | string | `storage/downloads` 내 파일명 (**확장자 포함**). 경로 구분자 불가. 마지막 `.`으로 확장자 분리·검증 |
+| `downloadAs` | **예** | string | `Content-Disposition`에 쓰일 저장 파일명 (**확장자 포함**). 동일 검증 규칙 |
+| `deleteAfter` | 아니오 | boolean | `true`·`1`·`yes`면 전송 **성공 후** 서버 파일 삭제. 기본 `false` (`deleteAfterDownload` 별칭) |
+
+#### 예시
+
+```http
+GET /api/v1/files/download?fileName=customer-import-template.xlsx&downloadAs=고객가져오기_양식.xlsx&deleteAfter=false
+Cookie: easmo_session=…
+```
+
+### 성공 응답
+
+- HTTP `200`
+- `Content-Disposition: attachment; filename="…"` — `downloadAs` 값 사용
+- `deleteAfter=true`이면 응답 전송이 끝난 뒤 `storage/downloads`의 해당 파일을 삭제
+
+### 오류 응답
+
+| HTTP | code | message | 조건 |
+|------|------|---------|------|
+| 401 | `41000003` | 로그인이 필요합니다. | 세션 쿠키 없음 |
+| 401 | `41000004` | 세션이 만료되었거나 유효하지 않습니다. | 만료·위조 토큰 |
+| 400 | `40000026` | 파일 다운로드 요청 파라미터가 올바르지 않습니다. | 쿼리 형식·경로 탈취 시도 |
+| 404 | `44000003` | 다운로드할 파일을 찾을 수 없습니다. | 파일 없음 |
+| 500 | `50000014` | 파일 다운로드에 실패했습니다. | 스트리밍 오류 |
+
+### 인증·권한 (현재)
+
+- 세션 쿠키 필수 (`sessionContext`).
+
+---
+
+## 고객 가져오기 `API-CRM-IMPORT`
+
+권한: `COMPANY_ADMIN` (`requireCompanyAdmin`). `companyId`는 세션. 스테이징 데이터는 **7일** 후 자동 삭제(`expiresAt`).
+
+공통 구현:
+
+| 레이어 | 파일 |
+|--------|------|
+| Routes | `server/src/routes/api/v1/customer-import.routes.ts` (마운트: `customers.routes.ts` → `/import`) |
+| Controller | `server/src/controllers/customer-import.controller.ts` |
+| Service | `customer-import-parse.service.ts`, `customer-import-mapping.service.ts`, `customer-import-preview.service.ts`, `customer-import-execute.service.ts`, `customer-import-job.service.ts` |
+| Repository | `server/src/repositories/customer-import.repository.ts` |
+| Web (서버) | `web/lib/api/customer-import.ts`, `web/lib/api/files.ts` |
+| Web (브라우저) | `web/app/api/files/upload`, `web/app/api/customers/import/jobs/**` Route Handler — 페이지 `web/app/(main)/customers/upload` ([CRM-05](../../03-ui/crm/CRM-05-customer-import.md)) |
+
+### POST `/api/v1/customers/import/jobs`
+
+`POST /api/v1/files/upload`로 받은 `storedFileName`으로 `storage/uploads` 파일을 읽어 DB 스테이징(`CustomerImportColumn`, `CustomerImportStagingRow`)에 적재한다. 데이터 행 상한 **10,000**.
+
+#### Body (JSON)
+
+| 필드 | 필수 | 설명 |
+|------|------|------|
+| `storedFileName` | **예** | 업로드 API가 반환한 저장 파일명 (본인 `userId_` prefix만 허용) |
+| `originalFileName` | 아니오 | UI 표시용 (미지정 시 `storedFileName` basename) |
+| `csvDelimiter` | 아니오 | CSV 구분자 문자열(`csv-parse` 규칙). 기본 `,`. 탭은 `\t` 또는 `tab` (XLSX는 무시) |
+
+#### 성공 `data`
+
+`jobId`, `status`, `fileName`, `dataRowCount`, `columnCount`, `expiresAt`
+
+#### 주요 오류
+
+`40000028`–`40000036`, `44000004`, `50000015`
+
+---
+
+### GET `/api/v1/customers/import/jobs/:jobId`
+
+작업 메타·`lastPreview`·`lastExecute`·`errorReportFileName` 요약.
+
+#### 주요 오류
+
+`44000005`
+
+---
+
+### GET `/api/v1/customers/import/jobs/:jobId/columns`
+
+#### 성공 `data`
+
+`columns[]`: `{ columnIndex, header }` (0-based)
+
+---
+
+### POST `/api/v1/customers/import/jobs/:jobId/mapping`
+
+#### Body
+
+| 필드 | 필수 | 설명 |
+|------|------|------|
+| `columnMappings` | **예** | `{ columnIndex, fieldKey }[]` — **파일의 모든 열을 넣을 필요 없음**. 포함된 열만 가져오기에 반영. `fieldKey` 빈 문자열 불가 |
+
+`CompanyPolicy.customerIdentifierField` 매핑 필수. Web은 `GET /api/v1/company/list-columns`의 `fields[].isFixed === true`인 `fieldKey`로 클라이언트 선검증 ([CRM-05](../../03-ui/crm/CRM-05-customer-import.md)). preview/execute 시 ENUM은 `CompanyCustomerField.options`의 **code** 와 파일 셀만 일치해야 하고, 수신 동의(`CONSENT`)는 **`OPT_IN`** / **`OPT_OUT`** code 만 허용한다. TEXT·NUMBER 등은 trim 후 그대로 저장한다.
+
+#### 주요 오류
+
+`40000037`–`40000040`, `49000002`
+
+---
+
+### GET `/api/v1/customers/import/jobs/:jobId/preview/summary`
+
+Job `summary`를 갱신하지 않고 스테이징 기준 검증만 수행한다. 건수만 반환한다.
+
+#### Query
+
+없음
+
+#### 성공 `data`
+
+`total`, `newCount`, `duplicateCount`, `errorCount`
+
+#### 주요 오류
+
+`40000042`, `44000005`, `50000016`
+
+---
+
+### GET `/api/v1/customers/import/jobs/:jobId/preview/rows`
+
+동일 검증 결과의 행 목록을 페이지로 반환한다. 고객 목록 API와 같이 `columns`·`rows`·`meta` 형식이다.
+
+#### Query
+
+| 필드 | 필수 | 기본 | 설명 |
+|------|------|------|------|
+| `pageIndex` | 아니오 | `1` | 1 이상 정수 |
+| `pageSize` | 아니오 | `20` | 1–100 정수 |
+
+#### 성공 `data`
+
+- `columns[]`: `fieldKey` `rowIndex` \| `identifier` \| `outcome` \| `errorMessage`, `label`, `dataType`, `fixed`, `sortable`, `filterable`
+- `rows[]`: `id`(행 번호 문자열), `rowIndex`, `identifier`, `outcome`(신규·중복·오류), `errorMessage`
+
+#### 성공 `meta`
+
+`pageIndex`, `pageSize`, `total`, `hasNextPage`
+
+#### 주요 오류
+
+`40000042`, `44000005`, `50000016`
+
+---
+
+### POST `/api/v1/customers/import/jobs/:jobId/validation-errors/export`
+
+가져오기 **완료(`COMPLETED`)** 후에만 호출. 스테이징을 재검증해 검증 오류만 CSV로 `storage/downloads`에 저장하고 `summary.errorReportFileName`을 갱신한다. Web STEP 4 오류 내역 다운로드: Route Handler `POST /api/customers/import/jobs/:jobId/export` ([CRM-05](../../03-ui/crm/CRM-05-customer-import.md)).
+
+#### Body
+
+없음
+
+#### 성공 `data`
+
+`errorCount`, `errorReportFileName` (`errorCount` 0이면 `null`)
+
+오류 CSV 받기: `GET /api/v1/files/download` + `errorReportFileName`
+
+#### 주요 오류
+
+`44000005`, `49000003`, `50000018`
+
+---
+
+### POST `/api/v1/customers/import/jobs/:jobId/execute`
+
+preview와 동일 검증 후 오류 행 제외·저장. `duplicateHandling`: 중복 시 갱신 또는 스킵.
+
+#### Body
+
+`duplicateHandling` **예** (`UPDATE` \| `SKIP`)
+
+#### 성공 `data`
+
+`createdCount`, `updatedCount`, `skippedCount`, `failedCount`
+
+검증 오류 CSV는 `POST .../validation-errors/export` 후 `GET /files/download` 사용.
+
+#### 주요 오류
+
+`40000041`–`40000042`, `49000002`, `50000017`
+
+---
+
+### GET `/api/v1/customers/import/jobs/:jobId/rows`
+
+실행 완료 후 `CustomerImportRow` 페이지. Query: `pageIndex` (기본 1), `pageSize` (기본 20, 최대 100). `meta`: `pageIndex`, `pageSize`, `total`, `hasNextPage`.

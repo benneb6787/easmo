@@ -5,18 +5,20 @@ import { useRouter } from "next/navigation";
 type AddCustomerContextProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    openFileUploadPopup: () => void;
 }
 
 export default function AddCustomerContext({
     open,
     onOpenChange,
-    openFileUploadPopup,
 }: AddCustomerContextProps) {
     const router = useRouter();
 
     const handleAddCustomer = () => {
         router.push("/customers/new");
+    }
+
+    const handleUploadFile = () => {
+        router.push("/customers/upload");
     }
 
     return (
@@ -32,7 +34,7 @@ export default function AddCustomerContext({
                         size="sm" 
                         align="left" 
                         className="border-none"
-                        onClick={openFileUploadPopup}
+                        onClick={handleUploadFile}
                     >
                         <UploadIcon />
                         파일 업로드

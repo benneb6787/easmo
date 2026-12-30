@@ -133,6 +133,96 @@ export const ApiErrors40 = {
     message: "한 번에 삭제할 수 있는 고객 수를 초과했습니다.",
     httpStatus: 400,
   },
+  fileUploadMissing: {
+    code: "40000025",
+    message: "업로드할 파일이 없습니다.",
+    httpStatus: 400,
+  },
+  fileDownloadParamsInvalid: {
+    code: "40000026",
+    message: "파일 다운로드 요청 파라미터가 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  fileUploadTooLarge: {
+    code: "40000027",
+    message: "업로드 파일 크기가 허용 한도를 초과했습니다.",
+    httpStatus: 400,
+  },
+  invalidImportJobBody: {
+    code: "40000028",
+    message: "가져오기 작업 요청 본문 형식이 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  importStoredFileInvalid: {
+    code: "40000029",
+    message: "업로드 파일명이 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  importStoredFileAccessDenied: {
+    code: "40000030",
+    message: "다른 사용자가 업로드한 파일은 사용할 수 없습니다.",
+    httpStatus: 400,
+  },
+  importFileTypeUnsupported: {
+    code: "40000031",
+    message: "지원하지 않는 가져오기 파일 형식입니다.",
+    httpStatus: 400,
+  },
+  importFileEmpty: {
+    code: "40000032",
+    message: "가져오기 파일에 내용이 없습니다.",
+    httpStatus: 400,
+  },
+  importFileHeaderMissing: {
+    code: "40000033",
+    message: "가져오기 파일에 헤더 행이 없습니다.",
+    httpStatus: 400,
+  },
+  importFileNoDataRows: {
+    code: "40000034",
+    message: "가져오기 파일에 데이터 행이 없습니다.",
+    httpStatus: 400,
+  },
+  importRowCountExceeded: {
+    code: "40000035",
+    message: "가져오기 데이터 행 수가 허용 한도를 초과했습니다.",
+    httpStatus: 400,
+  },
+  importFileParseFailed: {
+    code: "40000036",
+    message: "가져오기 파일을 읽을 수 없습니다.",
+    httpStatus: 400,
+  },
+  invalidImportMappingBody: {
+    code: "40000037",
+    message: "컬럼 매핑 요청 본문 형식이 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  unknownImportMappingField: {
+    code: "40000038",
+    message: "매핑에 정의되지 않은 fieldKey가 포함되어 있습니다.",
+    httpStatus: 400,
+  },
+  duplicateImportMappingField: {
+    code: "40000039",
+    message: "동일 fieldKey가 여러 컬럼에 매핑되었습니다.",
+    httpStatus: 400,
+  },
+  importMappingIdentifierRequired: {
+    code: "40000040",
+    message: "회사 고객 식별 필드를 매핑해야 합니다.",
+    httpStatus: 400,
+  },
+  invalidImportDuplicateHandling: {
+    code: "40000041",
+    message: "중복 처리 방식이 올바르지 않습니다.",
+    httpStatus: 400,
+  },
+  importMappingNotSaved: {
+    code: "40000042",
+    message: "컬럼 매핑을 먼저 저장해야 합니다.",
+    httpStatus: 400,
+  },
 } as const satisfies Record<string, ApiErrorDefinition>;
 
 /** 인증 — prefix `41` */
@@ -185,6 +275,21 @@ export const ApiErrors44 = {
     message: "고객을 찾을 수 없습니다.",
     httpStatus: 404,
   },
+  downloadableFileNotFound: {
+    code: "44000003",
+    message: "다운로드할 파일을 찾을 수 없습니다.",
+    httpStatus: 404,
+  },
+  uploadedFileNotFound: {
+    code: "44000004",
+    message: "업로드된 파일을 찾을 수 없습니다.",
+    httpStatus: 404,
+  },
+  importJobNotFound: {
+    code: "44000005",
+    message: "가져오기 작업을 찾을 수 없습니다.",
+    httpStatus: 404,
+  },
 } as const satisfies Record<string, ApiErrorDefinition>;
 
 /** 충돌·중복 — prefix `49` */
@@ -192,6 +297,16 @@ export const ApiErrors49 = {
   customerIdentifierDuplicate: {
     code: "49000001",
     message: "이미 사용 중인 고객 식별값입니다.",
+    httpStatus: 409,
+  },
+  importJobAlreadyExecuted: {
+    code: "49000002",
+    message: "이미 완료되었거나 처리 중인 가져오기 작업입니다.",
+    httpStatus: 409,
+  },
+  importJobNotCompleted: {
+    code: "49000003",
+    message: "가져오기가 완료된 후에만 오류 내역을 내보낼 수 있습니다.",
     httpStatus: 409,
   },
 } as const satisfies Record<string, ApiErrorDefinition>;
@@ -256,6 +371,36 @@ export const ApiErrors50 = {
   customerDeleteFailed: {
     code: "50000012",
     message: "고객 삭제에 실패했습니다.",
+    httpStatus: 500,
+  },
+  fileUploadFailed: {
+    code: "50000013",
+    message: "파일 업로드에 실패했습니다.",
+    httpStatus: 500,
+  },
+  fileDownloadFailed: {
+    code: "50000014",
+    message: "파일 다운로드에 실패했습니다.",
+    httpStatus: 500,
+  },
+  importParseFailed: {
+    code: "50000015",
+    message: "가져오기 파일 처리에 실패했습니다.",
+    httpStatus: 500,
+  },
+  importPreviewFailed: {
+    code: "50000016",
+    message: "가져오기 미리보기에 실패했습니다.",
+    httpStatus: 500,
+  },
+  importExecuteFailed: {
+    code: "50000017",
+    message: "가져오기 실행에 실패했습니다.",
+    httpStatus: 500,
+  },
+  importValidationErrorsExportFailed: {
+    code: "50000018",
+    message: "가져오기 검증 오류 내보내기에 실패했습니다.",
     httpStatus: 500,
   },
 } as const satisfies Record<string, ApiErrorDefinition>;

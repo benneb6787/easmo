@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button";
 import { ApiResult } from "@/lib/api/result";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useApiFetch } from "@/hooks/useApiFetch";
 
 type CustomerDetailProps = {
     companyListColumns: CompanyListColumnsData;
@@ -21,6 +22,7 @@ export default function CustomerDetail({
     companyListColumns, 
     customer 
 }: CustomerDetailProps) {
+    const apiFetch = useApiFetch();
     const session = useContext(AppSessionContext);
     const { addToast } = useToast();
     const [customerData, setCustomerData] = useState<CustomerInfo>(customer);
@@ -45,12 +47,11 @@ export default function CustomerDetail({
         const formData = new FormData(e.currentTarget);
         const data = Object.fromEntries(formData.entries()) as CustomerInfo;
         try {
-            const response = await fetch(`/api/customers/${customer.id}`, {
+            const result = await apiFetch<CustomerInfo>(`/api/customers/${customer.id}`, {
                 method: "PATCH",
                 body: JSON.stringify(data),
             });
 
-            const result = await response.json() as ApiResult<CustomerInfo>;
             if(result.ok) {
                 setSaveRevision((prev) => prev + 1);
                 setCustomerData(result.data);
@@ -58,17 +59,9 @@ export default function CustomerDetail({
                     message: "고객 정보가 변경되었습니다.",
                     type: "success",
                 })
-            } else {
-                addToast({
-                    message: result.errorMessage,
-                    type: "error",
-                })
-            }
+            } 
         } catch (error) {
-            addToast({
-                message: "고객 정보 변경에 실패했습니다.",
-                type: "error",
-            })
+            console.log(error);
         } finally {
             setIsLoading(false);
         }

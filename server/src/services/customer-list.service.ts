@@ -5,6 +5,7 @@ import {
   type CompanyCustomerField,
   type Customer,
   type CustomerAttribute,
+  type CustomerConsent,
 } from "../generated/prisma/client.js";
 import {
   ApiError,
@@ -121,10 +122,16 @@ function readCoreValue(
 }
 
 function buildRow(
-  customer: Customer & { attributes: CustomerAttribute[] },
+  customer: Customer & {
+    attributes: CustomerAttribute[];
+    consents: CustomerConsent[];
+  },
   fields: CompanyCustomerField[],
 ): CustomerListRow {
   const attrByKey = new Map(customer.attributes.map((a) => [a.key, a.value]));
+  const consentByChannel = new Map(
+    customer.consents.map((c) => [c.channel, c.status] as const),
+  );
   const row: CustomerListRow = { id: customer.id };
 
   for (const field of fields) {
@@ -134,6 +141,9 @@ function buildRow(
       raw = readCoreValue(customer, field.coreColumn);
     } else if (field.storageKind === FieldStorageKind.ATTRIBUTE) {
       raw = attrByKey.get(field.fieldKey) ?? null;
+    } else if (field.storageKind === FieldStorageKind.CONSENT) {
+      const channel = field.consentChannel;
+      raw = channel ? (consentByChannel.get(channel) ?? null) : null;
     } else {
       row[field.fieldKey] = EMPTY_CELL;
       continue;

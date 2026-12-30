@@ -19,7 +19,7 @@ type ComboProps = React.ComponentProps<typeof Select.Root> & {
 export default function Combo({
     items = [],
     id,
-    defaultCode = "",
+    defaultValue = "",
     disabled = false,
     maxWidth = "100%",
     placeholder = "값을 선택하세요",
@@ -35,7 +35,7 @@ export default function Combo({
             className="relative"
         >
             <Select.Root 
-                defaultValue={defaultCode} 
+                defaultValue={defaultValue} 
                 disabled={disabled} 
                 {...props}
             >
