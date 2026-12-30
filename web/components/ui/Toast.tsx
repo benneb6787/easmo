@@ -6,17 +6,17 @@ import styles from "./Toast.module.css";
 import type { ToastOptions } from "@/types/Toast";
 
 
-type ToastItemProps = ToastOptions & {
+type ToastProps = ToastOptions & {
     onOpenChange: (id: string) => void,
 }
 
-export default function ToastItem({
+export default function Toast({
     id, 
     message, 
     type = "info", 
     duration = 3000, 
     onOpenChange
-}: ToastItemProps) {
+}: ToastProps) {
     return (
         <RadixToast.Root 
             key={id} 

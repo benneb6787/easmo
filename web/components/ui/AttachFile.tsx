@@ -1,14 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import Button from "./Button";
 import { CloudUploadIcon, FileIcon, XIcon } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
-import { useEffect } from "react";
 
 type AttachFileProps = React.ComponentProps<"input"> & {
     initialFiles?: File[];
     accept?: string;
+    showAccept?: boolean;
     multiple?: boolean;
     onFilesChange?: (files: File[]) => void;
 }
@@ -21,6 +21,7 @@ const checkAllowedExtensions = (allowedExtensions: string[], file: File) => {
 export default function AttachFile({
     initialFiles = [],
     accept = "*/*",
+    showAccept = false,
     multiple = false,
     onFilesChange,
     ...props
@@ -33,7 +34,7 @@ export default function AttachFile({
     const [isDragging, setIsDragging] = useState(false);
 
     // 파일 목록 추가
-    const addFiles = (newFiles: File[]) => {
+    const addFiles = useCallback((newFiles: File[]) => {
         const allowedFiles = newFiles.filter((file) => checkAllowedExtensions(allowedExtensions, file));
         if(allowedFiles.length > 0) {
             setFiles((prev) => [...prev, ...allowedFiles]);
@@ -43,9 +44,9 @@ export default function AttachFile({
                 type: "error",
             });
         }
-    };
+    }, [files]);
 
-    const changeFiles = (newFiles: File[]) => {
+    const changeFiles = useCallback((newFiles: File[]) => {
         const allowedFiles = newFiles.filter((file) => checkAllowedExtensions(allowedExtensions, file));
         if(allowedFiles.length > 0) {
             setFiles(allowedFiles);
@@ -55,11 +56,11 @@ export default function AttachFile({
                 type: "error",
             });
         }
-    };
+    }, [files]);
     
-    const removeFile = (index: number) => {
+    const removeFile = useCallback((index: number) => {
         setFiles((prev) => prev.filter((_, i) => i !== index));
-    };
+    }, [files]);
 
     // 파일 선택
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -72,19 +73,19 @@ export default function AttachFile({
     };
 
     // Drag Over
-    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
         setIsDragging(true);
-    };
+    }, [isDragging]);
 
     // Drag Leave
-    const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
         setIsDragging(false);
-    };
+    }, [isDragging]);
 
     // Drop
-    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
         setIsDragging(false);
 
@@ -94,7 +95,7 @@ export default function AttachFile({
         } else {
             addFiles(droppedFiles);
         }
-    };
+    }, [isDragging]);
 
     useEffect(() => {
         if(onFilesChange) {
@@ -104,44 +105,54 @@ export default function AttachFile({
 
     return (
         <>
-            <div 
-                className={[
-                    "flex flex-col gap-2 border-2 border-input border-dashed rounded-md p-6",
-                    isDragging ? "bg-secondary-hover" : "bg-transparent",
-                ].join(" ")}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-            >
-                <input
-                    ref={inputRef}
-                    type="file"
-                    hidden
-                    accept={accept}
-                    multiple = {multiple}
-                    onChange={handleFileChange}
-                    {...props}
-                />
-
-                <div className={[
-                    "flex flex-col items-center justify-center gap-4",
-                    isDragging ? "pointer-events-none" : "",
-                ].join(" ")}>
-                    <CloudUploadIcon className="w-6 h-6 text-primary" />
-                    <div className="text-sm">
-                        파일을 드래그하거나 첨부 버튼을 눌러주세요.
-                    </div>
-                    <Button 
-                        variant="solid"
-                        size="sm"
-                        onClick={() => inputRef.current?.click()}
-                        className="w-24"
+            {
+                (!multiple && files.length === 0 || multiple) && (
+                    <div 
+                        className={[
+                            "flex flex-col gap-2 border-2 border-input border-dashed rounded-md p-6",
+                            isDragging ? "bg-secondary-hover" : "bg-transparent",
+                        ].join(" ")}
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
                     >
-                        {multiple ? "파일 추가" : "파일 선택"}
-                    </Button>
-                </div>
-            </div>
-            
+                        <input
+                            ref={inputRef}
+                            type="file"
+                            hidden
+                            accept={accept}
+                            multiple = {multiple}
+                            onChange={handleFileChange}
+                            {...props}
+                        />
+
+                        <div className={[
+                            "flex flex-col items-center justify-center gap-4",
+                            isDragging ? "pointer-events-none" : "",
+                        ].join(" ")}>
+                            <CloudUploadIcon className="w-6 h-6 text-primary" />
+                            <div className="text-sm text-nowrap text-center cursor-default">
+                                파일을 드래그하거나 첨부 버튼을 눌러주세요.<br />
+                                {
+                                    showAccept && allowedExtensions.length > 0 && (
+                                        allowedExtensions.length === 1 && allowedExtensions[0] === "*" ? 
+                                        "모든 파일 지원" :
+                                        allowedExtensions.map((ext) => `.${ext}`).join(", ") + " 지원"
+                                    )
+                                }
+                            </div>
+                            <Button 
+                                variant="solid"
+                                size="sm"
+                                onClick={() => inputRef.current?.click()}
+                                className="w-24"
+                            >
+                                {multiple ? "파일 추가" : "파일 선택"}
+                            </Button>
+                        </div>
+                    </div>
+                )
+            }
             {
                 files.map((file, index) => (
                     <div 
@@ -151,7 +162,9 @@ export default function AttachFile({
                         key={`${file.name}-${index}`}
                     >
                         <div className="flex items-center gap-2">
-                            <FileIcon className="w-4 h-4" />
+                            <div className="w-8 h-8 rounded-md flex items-center justify-center bg-secondary-hover">
+                                <FileIcon className="w-4 h-4" />
+                            </div>
                             {file.name}
                         </div>
                         <Button

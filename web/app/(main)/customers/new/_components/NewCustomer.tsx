@@ -8,9 +8,9 @@ import Button from "@/components/ui/Button";
 import { useContext } from "react";
 import { AppSessionContext } from "@/context/AppSessionProvider";
 import { useToast } from "@/context/ToastContext";
-import { ApiResult } from "@/lib/api/result";
 import { useRouter, forbidden } from "next/navigation";
 import { useState, useRef } from "react";
+import { useApiFetch } from "@/hooks/useApiFetch";
 
 type NewCustomerProps = {
     companyListColumns: CompanyListColumnsData;
@@ -21,6 +21,7 @@ export default function NewCustomer({
     companyListColumns,
     customer,
 }: NewCustomerProps) {
+    const apiFetch = useApiFetch();
     const router = useRouter();
     const session = useContext(AppSessionContext);
     const { addToast } = useToast();
@@ -42,29 +43,20 @@ export default function NewCustomer({
         const formData = new FormData(e.currentTarget);
         const data = Object.fromEntries(formData.entries()) as CustomerInfo;
         try {
-            const response = await fetch("/api/customers", {
+            const result = await apiFetch<CustomerInfo>("/api/customers", {
                 method: "POST",
                 body: JSON.stringify(data),
             });
-            const result = await response.json() as ApiResult<CustomerInfo>;
+            
             if(result.ok) {
                 addToast({
                     message: "고객 추가에 성공했습니다.",
                     type: "success",
                 });
                 router.push(`/customers/${result.data.id}`);
-            } else {
-                addToast({
-                    message: result.errorMessage,
-                    type: "error",
-                });
-            }
+            } 
         } catch (error) {
-            console.error(error);
-            addToast({
-                message: "고객 추가에 실패했습니다.",
-                type: "error",
-            });
+            console.log(error);
         } finally {
             setIsLoading(false);
         }

@@ -4,7 +4,7 @@ import * as RadixToast from "@radix-ui/react-toast";
 import { useCallback, useState } from "react";
 import type { ItemOptions, ToastOptions } from "@/types/Toast";
 import { ToastContext } from "@/context/ToastContext";
-import ToastItem from "./ToastItem";
+import Toast from "@/components/ui/Toast";
 
 export default function ToastProvider({children}: {children: React.ReactNode}) {
     const [toasts, setToasts] = useState<ToastOptions[]>([]);
@@ -29,7 +29,7 @@ export default function ToastProvider({children}: {children: React.ReactNode}) {
                     ].join(" ")}>
                     {
                         toasts.map((toast) => (
-                            <ToastItem 
+                            <Toast 
                                 key={toast.id} 
                                 onOpenChange={(id) => removeToast(id) }
                                 {...toast} 

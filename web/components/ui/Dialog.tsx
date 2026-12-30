@@ -1,6 +1,6 @@
 import { Dialog as DialogPrimitive } from "@radix-ui/themes";
-import { Flex } from "@radix-ui/themes";
 import Button from "@/components/ui/Button";
+
 export default function Dialog({
     title,
     description,
@@ -8,9 +8,11 @@ export default function Dialog({
     cancelText = "",
     content,
     maxWidth = "450px",
+    customButtons,
     onConfirm,
     onCancel,
     open,
+    onOpenChange,
     children,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root> & {
@@ -20,13 +22,15 @@ export default function Dialog({
     cancelText?: string,
     content?: React.ReactNode,
     maxWidth?: string,
-    onConfirm: () => void,
+    customButtons?: React.ReactNode,
+    onConfirm?: () => void,
     onCancel?: () => void,
     open?: boolean,
+    onOpenChange?: (open: boolean) => void,
     children?: React.ReactNode
 }) {
     return (
-        <DialogPrimitive.Root open={open}>
+        <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
             {
                 children && (
                     <DialogPrimitive.Trigger>
@@ -36,31 +40,45 @@ export default function Dialog({
             }
 
             <DialogPrimitive.Content maxWidth={maxWidth}>
-                <DialogPrimitive.Title>{title}</DialogPrimitive.Title>
-                <DialogPrimitive.Description size="2" mb="4">
+                <DialogPrimitive.Title className="flex-1 cursor-default">{title}</DialogPrimitive.Title>
+                <DialogPrimitive.Description size="2" mb="4" className="cursor-default" >
                     {description}
                 </DialogPrimitive.Description>
                 {content && (
-                    <Flex direction="column" gap="3">
+                    <div className="flex flex-col gap-3">
                         {content}
-                    </Flex>
+                    </div>
                 )}
-                <Flex gap="3" mt="4" justify="end">
-                    {
-                        cancelText && (
-                            <DialogPrimitive.Close>
-                                <Button variant="soft" intent="ghost" onClick={onCancel}>
-                                    {cancelText}
-                                </Button>
-                            </DialogPrimitive.Close>
-                        )
-                    }
-                    <DialogPrimitive.Close>
-                        <Button onClick={onConfirm}>
-                            {confirmText}
-                        </Button>
-                    </DialogPrimitive.Close>
-                </Flex>
+                {
+                    customButtons && (
+                        <div className="flex flex-row gap-2 mt-4">
+                            {customButtons}
+                        </div>
+                    )
+                }
+                {!customButtons && (
+                    <div className="flex flex-row gap-2 justify-end mt-4">
+                        {
+                            !customButtons && cancelText && (
+                                <DialogPrimitive.Close>
+                                    <Button variant="soft" intent="ghost" onClick={onCancel}>
+                                        {cancelText}
+                                    </Button>
+                                </DialogPrimitive.Close>
+                            )
+                        }
+                        {
+                            !customButtons && (
+                                <DialogPrimitive.Close>
+                                    <Button onClick={onConfirm}>
+                                        {confirmText}
+                                    </Button>
+                                </DialogPrimitive.Close>
+                            )
+                        }
+                    </div>
+                )}
+                
             </DialogPrimitive.Content>
         </DialogPrimitive.Root>
     )
