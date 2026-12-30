@@ -19,7 +19,7 @@ type FieldComboProps = React.ComponentProps<typeof Combo> & {
 
 export default function FieldCombo({
     items = [],
-    defaultCode = "",
+    defaultValue = "",
     disabled = false,
     label = "값을 선택하세요",
     maxWidth = "100%",
@@ -37,7 +37,7 @@ export default function FieldCombo({
             <Combo 
                 id={controlId}
                 items={items} 
-                defaultCode={defaultCode} 
+                defaultValue={defaultValue} 
                 disabled={disabled} 
                 maxWidth={maxWidth} 
                 placeholder={placeholder} 

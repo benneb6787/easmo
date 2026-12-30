@@ -1,19 +1,18 @@
 "use client";
 
 import TextBox from "@/components/ui/TextBox";
-import FileUploadPopup from "./FileUploadPopup";
 import SettingColumnContext from "./SettingColumnContext";
 import AddCustomerContext from "./AddCustomerContext";
 import { formatNumber } from "@/utils/number";
 import { useState, useContext } from "react";
 import { CustomerDeleteResult } from "@/types/Customer";
-import type { CompanyListColumnsData, ListColumnField } from "@/types/Company";
+import type { CompanyListColumnsData } from "@/types/Company";
 import { AppSessionContext } from "@/context/AppSessionProvider";
 import type { AppSession } from "@/types/AppSession";
 import Button from "@/components/ui/Button";
 import { UserXIcon } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
-import { ApiResult } from "@/lib/api/result";
+import { useApiFetch } from "@/hooks/useApiFetch";
 
 type CustomerToolbarProps = {
     totalCount: number;
@@ -70,17 +69,11 @@ export function CustomerToolbarContent({
     onRefreshCustomers,
 }: CustomerToolbarProps & { session: AppSession }) {
     const [openFieldPopup, setOpenFieldPopup] = useState(false);
-    const [openFileUploadPopup, setOpenFileUploadPopup] = useState(false);
     const [openSettingColumnContext, setOpenSettingColumnContext] = useState(false);
     const [loadingDeleteCustomers, setLoadingDeleteCustomers] = useState(false);
     const { addToast } = useToast();
+    const apiFetch = useApiFetch();
     
-    const handleOpenFileUploadPopup = () => {
-        setOpenFileUploadPopup(true);
-    }
-    const handleCloseFileUploadPopup = () => {
-        setOpenFileUploadPopup(false);
-    }
     const clickDeleteCustomers = () => {
         setOpenFieldPopup(false);
         setOpenSettingColumnContext(false);
@@ -108,13 +101,13 @@ export function CustomerToolbarContent({
         }
         try {
             setLoadingDeleteCustomers(true);
-            const response = await fetch(`/api/customers`, {
+            const result = await apiFetch<CustomerDeleteResult>(`/api/customers`, {
                 method: "DELETE",
                 body: JSON.stringify({
                     ids: selectedRows,
                 }),
             });
-            const result = await response.json() as ApiResult<CustomerDeleteResult>;
+            
             if(result.ok) {
                 const data = result.data;
                 if(data.skippedIds.length === 0 && data.deletedIds.length > 0) {
@@ -135,17 +128,9 @@ export function CustomerToolbarContent({
                         type: "error",
                     });
                 }
-            } else {
-                addToast({
-                    message: result.errorMessage,
-                    type: "error",
-                });
-            }
+            } 
         } catch (error) {
-            addToast({
-                message: "고객 삭제에 실패했습니다.",
-                type: "error",
-            });
+            console.log(error);
         } finally {
             setLoadingDeleteCustomers(false);
             onDeleteCustomers(false);
@@ -180,7 +165,6 @@ export function CustomerToolbarContent({
                                             <AddCustomerContext
                                                 open={openFieldPopup}
                                                 onOpenChange={setOpenFieldPopup}
-                                                openFileUploadPopup={handleOpenFileUploadPopup}
                                             />
                                         </>
                                     )
@@ -227,10 +211,6 @@ export function CustomerToolbarContent({
                     onChange={(e) => onSearchKeywordChange(e.target.value)}
                 />
             </div>
-            <FileUploadPopup 
-                open={openFileUploadPopup} 
-                onClose={handleCloseFileUploadPopup} 
-            />
         </div>
     )
 }

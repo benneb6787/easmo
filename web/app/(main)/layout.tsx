@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import AppSessionProvider from "@/context/AppSessionProvider";
 import { loadAppSessionFromApi } from "@/lib/auth/app-session";
 import { loginRedirectPath } from "@/lib/auth/login-redirect";
-import ToastProvider from "@/components/ui/Toast/Toast";
+import ToastProvider from "@/provider/toast-provider";
+import DialogProvider from "@/provider/dialog-provider";
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
     const { session, clearSessionCookie } = await loadAppSessionFromApi();
     if (!session) {
@@ -24,7 +26,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     return (
         <AppSessionProvider session={session}>
             <ToastProvider>
-                <MainLayout menus={menus}>{children}</MainLayout>
+                <DialogProvider>
+                    <MainLayout menus={menus}>{children}</MainLayout>
+                </DialogProvider>
             </ToastProvider>
         </AppSessionProvider>
     );

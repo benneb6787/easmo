@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
+import { LOGIN_CLEAR_SESSION_PARAM } from "@/lib/auth/login-redirect";
 
 /** 쿠키 없이 접근 가능 (실제 세션 검증은 (main)/layout·API) */
 const PUBLIC_PATHS = ["/login", "/register", "/forgot-password"] as const;
@@ -25,7 +26,8 @@ export function proxy(request: NextRequest) {
   const sessionPresent = hasSessionCookie(request);
 
   if (isPublicPath(pathname)) {
-    if (sessionPresent) {
+    const clearing = request.nextUrl.searchParams.get(LOGIN_CLEAR_SESSION_PARAM) === "1";
+    if (sessionPresent && !clearing) {
       return NextResponse.redirect(new URL("/home", request.url));
     }
     return NextResponse.next();

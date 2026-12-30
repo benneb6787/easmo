@@ -181,7 +181,7 @@
 |------|-----------|
 | 경로 | `(main)/customers` — IA의 `/app/customers`와 동일 라우트 그룹 |
 | 정렬·헤더 필터 | **미구현** — API 지원, UI·BFF 후속 ([체크리스트](../../04-development/web-customer-verification-checklist.md) §1·§2) |
-| 파일 업로드 | 팝업만, CRM-05 미연동 |
+| 파일 업로드 | CRM-01 팝업 → `/customers/upload` ([CRM-05](./CRM-05-customer-import.md)) |
 | 조회 실패 (SSR) | `CustomerError` (빈 목록과 구분) |
 
 연동 상세: [web-customer-list-api-followup.md](../../04-development/web-customer-list-api-followup.md).

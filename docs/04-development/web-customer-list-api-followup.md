@@ -2,7 +2,7 @@
 
 server 목록 API·목업 시드가 고객 식별자·목록 합의(플랜 v3) 방향으로 갱신되었습니다. Web 연동은 [web-api-client.md](./web-api-client.md) 패턴을 따릅니다.
 
-## Web 구현 스냅샷 (2026-12, 파일 업로드 제외)
+## Web 구현 스냅샷 (2026-12)
 
 | 기능 | 상태 | 코드·비고 |
 |------|------|-----------|
@@ -14,7 +14,7 @@ server 목록 API·목업 시드가 고객 식별자·목록 합의(플랜 v3) �
 | 고객 등록 | ✅ | `/customers/new` → `POST /api/customers` |
 | 고객 상세 + **상세에서 수정** | ✅ | `/customers/[id]` — **별도 `/edit` 라우트 없음** ([CRM-02](../03-ui/crm/CRM-02-customer-detail.md) §8) |
 | SSR/조회 오류 UI | ✅ | `CustomerError`, 상세 `44000002` → `not-found` |
-| 파일 가져오기 (CRM-05) | ⏳ | `FileUploadPopup` 플레이스홀더만 |
+| 파일 가져오기 (CRM-05) | ✅ | `(main)/customers/upload`, `fetch /api/files/upload`, `fetch /api/customers/import/**` — [CRM-05](../03-ui/crm/CRM-05-customer-import.md) |
 | 컬럼 메타 `fixed`/`sortable`/`filterable` | ⏳ | DTO·map 미확장 |
 | 헤더 정렬·필터 UI + BFF 쿼리 | ⏳ | [web-customer-verification-checklist.md](./web-customer-verification-checklist.md) §1·§2 |
 
