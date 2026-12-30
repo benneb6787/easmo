@@ -96,7 +96,7 @@ app.use("/api/v1", v1Router);
 ```text
 web/app/
   (auth)/login/
-  (app)/layout.tsx          # AppShell + Sidebar
+  (main)/layout.tsx         # MainLayout: Sidebar + 콘텐츠 열 (Breadcrumb는 화면별)
   (app)/customers/...
   (app)/segments/...
   (app)/campaigns/...
@@ -125,7 +125,7 @@ web/app/
 | 2 | `web` AppShell·로그인·사이드바 | IA 골격 |
 | 3 | Company·Policy·계정 | `API-ACC`, 회사 설정 화면 |
 | 4 | Customer·Consent·Attribute·Import | CRM |
-| 5 | CustomerGroup | 세그먼트 |
+| 5 | Segment·CustomerGroup(캠페인 대상) | `API-SEG` |
 | 6 | Campaign 기본 CRUD·상태 | [campaign-state](../01-planning/campaign-state-and-approval.md) enum |
 | 7 | Approval 워크플로 | `API-APR` |
 | 8 | Audience 스냅샷·Mock 이벤트 | 결과 화면 |

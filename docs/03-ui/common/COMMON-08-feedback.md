@@ -10,6 +10,8 @@
 | 적용 위치 | 서비스 전체 화면 |
 | 접근 권한 | 호출 화면의 접근 권한에 따름 |
 
+구현 현황: 피드백 **색 토큰**은 `web/app/globals.css` 블록 5. 버튼 feedback intent는 `web/components/ui/Button` + `button-style.ts`. **`Toast` 컴포넌트 없음** — [web-components.md](../reference/web-components.md) §9, [UI-COMPONENT-IMPROVEMENT-ROADMAP.md](../UI-COMPONENT-IMPROVEMENT-ROADMAP.md) §4.
+
 ## 2. Wireframe
 
 ### 2.1 Toast

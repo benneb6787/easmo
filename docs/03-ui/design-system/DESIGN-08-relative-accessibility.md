@@ -18,22 +18,23 @@
 
 ## 3. Responsive 정책
 
-### Desktop
-- Header 고정
-- Sidebar 표시
-- Main Content 영역 확장
-- 테이블 기본 레이아웃 사용
+레이아웃 상세: [COMMON-01](../common/COMMON-01-layout.md), [COMMON-03](../common/COMMON-03-sidebar.md).
 
-### Tablet
-- Sidebar 축소 또는 접기
-- 콘텐츠 여백 축소
-- 테이블 가로 스크롤 허용
+### Desktop (1024px 이상)
+- 좌측 **확장 사이드바**(256px): 로고·라벨 메뉴·하단 프로필 버튼
+- 우측 콘텐츠 열: 상단 Breadcrumb, 화면 본문
+- 테이블 기본 레이아웃
 
-### Mobile
-- Sidebar Drawer 방식 검토
-- 카드형 목록 전환
-- 입력 폼 세로 배치
-- 주요 액션 접근성 확보
+### Tablet (768px ~ 1023px)
+- 좌측 **아이콘 레일**(56px); 메뉴 라벨은 Desktop과 동일 breakpoint(`lg`)에서 복원
+- 프로필 팝오버는 사이드바 하단 기준 **위쪽** 열림
+- 콘텐츠 여백·테이블 가로 스크롤 허용
+
+### Mobile (0 ~ 767px)
+- 상단 **MobileHeader**(햄버거 + 프로필)
+- 사이드바는 **전체 화면 Drawer**; 열림 시 배경 `inert`
+- 메뉴·Breadcrumb·폼은 세로 배치; 목록은 카드형 전환 검토
+- `md` 이상으로 리사이즈 시 Drawer 자동 닫힘
 
 ## 4. Accessibility
 

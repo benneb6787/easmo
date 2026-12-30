@@ -86,8 +86,9 @@ enum FieldDataType {
   ENUM
 }
 
-model Review {
-  id        Int      @id @default(autoincrement())
+model Company {
+  id        String   @id @default(cuid())
+  name      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

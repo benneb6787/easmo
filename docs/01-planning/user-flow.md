@@ -46,11 +46,11 @@ flowchart LR
 - 중복 행: 회사 `CompanyPolicy.importDuplicateHandling` (`UPDATE` | `SKIP`).
 - 빈 매핑 값은 기존 고객 필드를 비우지 않음.
 
-## 4. P1/P4: 정적 고객군 생성
+## 4. P1/P4: 세그먼트 생성
 
 ```mermaid
 flowchart TD
-  S1[고객군 관리] --> S2[새 고객군]
+  S1[세그먼트 관리] --> S2[새 세그먼트]
   S2 --> S3[조건 AND/OR 설정]
   S3 --> S4[추출 미리보기]
   S4 --> S5[이름 설명 입력]

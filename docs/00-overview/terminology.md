@@ -20,6 +20,26 @@
 
 `NONE`, `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`
 
+## 세그먼트·추출 고객군
+
+| 용어 | 코드 엔티티 | 설명 |
+|------|-------------|------|
+| 세그먼트 | `Segment` | 고객 속성 조건 묶음 (`conditionDefinition`). 목록의 고객 수·조건 추출일은 평가 캐시 |
+| 추출 고객군 | `CustomerGroup` | 세그먼트를 특정 시점에 평가해 고정한 대상 고객 목록. 캠페인이 참조 |
+| 조건 추출일 | `Segment.lastEvaluatedAt` / `CustomerGroup.materializedAt` | 세그먼트 목록 캐시 vs 캠페인용 목록 고정 시점 |
+
+UI·기획 문구는 **세그먼트**로 통일한다. `CustomerGroup`은 스키마·API 내부 명칭으로 유지한다.
+
+## 고객 필드·목록 표시
+
+| 용어 | 설명 |
+|------|------|
+| `fieldKey` | 필드 식별자 (목록 컬럼·API·`CustomerAttribute.key`) |
+| raw | DB에 저장하는 값 (세그먼트·가져오기·수정) |
+| display | 화면 표시문구; API가 `CompanyCustomerField`로 계산 |
+| `CompanyCustomerField` | 회사별 필드 정의 (label, type, options) |
+| `CompanyListColumn` | 목록에 어떤 `fieldKey`를 몇 번째에 둘지 |
+
 ## 기타 enum
 
 - `ConsentChannel`: `EMAIL`, `SMS`, `KAKAO`

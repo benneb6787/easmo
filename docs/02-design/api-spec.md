@@ -5,7 +5,7 @@
 - 런타임: `server` (Express 5)
 - 관련: [database-schema.md](./database-schema.md), [../01-planning/campaign-state-and-approval.md](../01-planning/campaign-state-and-approval.md)
 
-> **현재 구현**: `GET /`, `/db-check`, 샘플 `/books*` 만 존재. 본 명세는 **`/api/v1`** 목표 API이다.
+> **목표 명세** vs **구현 현황**: 본 문서는 설계·전체 API 목록. 실제 동작·쿼리 파라미터·예시는 [api-implemented.md](./api-implemented.md)를 따른다.
 
 ## 1. 공통
 
@@ -47,14 +47,15 @@
 ```json
 {
   "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "설명",
+    "code": "40000001",
+    "message": "companyId 쿼리 파라미터가 필요합니다.",
     "details": []
   }
 }
 ```
 
-HTTP 상태: `400` 검증, `401` 미인증, `403` 권한, `404` 없음, `409` 상태 충돌(중복 승인 요청 등), `500` 서버.
+- `error.code`: **앞 2자리(유형) + 뒤 6자리(숫자)** 8자. 유형별 코드·메시지는 [api-error-codes.md](./api-error-codes.md) 참고.
+- HTTP 상태: `400` 검증, `401` 미인증, `403` 권한, `404` 없음, `409` 상태 충돌(중복 승인 요청 등), `500` 서버. `code`의 앞 2자리와 HTTP는 대응 관계를 맞춘다(예: `40xxxxxx` → 400).
 
 ### 1.4 페이지네이션
 
@@ -67,6 +68,7 @@ HTTP 상태: `400` 검증, `401` 미인증, `403` 권한, `404` 없음, `409` �
 | POST | `/api/v1/auth/login` | 로그인 |
 | POST | `/api/v1/auth/logout` | 로그아웃 |
 | GET | `/api/v1/auth/me` | 내 정보·역할·권한·회사 목록 |
+| PATCH | `/api/v1/auth/password` | 로그인 사용자 비밀번호 변경 (현재 비밀번호 확인) |
 | POST | `/api/v1/auth/switch-company` | 활성 회사 전환 (복수 소속 시) |
 
 ## 3. 고객 `API-CRM`
@@ -75,7 +77,7 @@ HTTP 상태: `400` 검증, `401` 미인증, `403` 권한, `404` 없음, `409` �
 
 | 메서드 | 경로 | 설명 |
 |--------|------|------|
-| GET | `/api/v1/customers` | 목록·검색·필터·정렬 |
+| GET | `/api/v1/customers` | 목록·검색·필터·정렬 (아래 §3.1 응답) |
 | POST | `/api/v1/customers` | 등록 |
 | GET | `/api/v1/customers/:id` | 상세 (필드별 `raw`·`display`, 속성·동의·이력) |
 | PATCH | `/api/v1/customers/:id` | 수정 (body는 **raw** 값) |
@@ -156,19 +158,23 @@ HTTP 상태: `400` 검증, `401` 미인증, `403` 권한, `404` 없음, `409` �
 | POST | `/api/v1/customers/import/jobs/:jobId/execute` | 실행 |
 | GET | `/api/v1/customers/import/jobs/:jobId/rows` | 행별 결과 |
 
-## 4. 고객군 `API-SEG`
+## 4. 세그먼트 `API-SEG`
 
 권한: `MEMBER` (해당 회사).
 
 | 메서드 | 경로 | 설명 |
 |--------|------|------|
-| GET | `/api/v1/segments` | 목록 |
-| POST | `/api/v1/segments` | 생성 (조건 + 멤버 저장) |
-| POST | `/api/v1/segments/preview` | 조건만 미리보기 (저장 없음) |
+| GET | `/api/v1/segments` | 목록 (`conditionSummary`, `lastEvaluatedMemberCount`, `lastEvaluatedAt` 포함) |
+| POST | `/api/v1/segments` | 생성 (`conditionDefinition`만 저장; 선택적으로 평가 캐시 갱신) |
+| POST | `/api/v1/segments/preview` | 조건 평가 미리보기 (저장 없음, 응답에 `memberCount`·고객 페이지) |
 | GET | `/api/v1/segments/:id` | 상세 |
-| PATCH | `/api/v1/segments/:id` | 수정 (멤버 재고정) |
-| DELETE | `/api/v1/segments/:id` | 삭제 |
-| GET | `/api/v1/segments/:id/members` | 멤버 페이지 목록 |
+| PATCH | `/api/v1/segments/:id` | 메타·조건 수정; 조건 변경 시 재평가는 별도 preview 또는 `?evaluate=true` |
+| DELETE | `/api/v1/segments/:id` | 삭제 (연결 `CustomerGroup`·캠페인 정책 적용) |
+| POST | `/api/v1/segments/:id/evaluate` | 조건 재평가 후 `lastEvaluatedMemberCount`·`lastEvaluatedAt` 캐시 갱신 |
+
+목록 응답 예시 필드: `name`, `description`, `conditionSummary`, `lastEvaluatedMemberCount`, `lastEvaluatedAt`, `createdAt`, `updatedAt`.
+
+고객 **목록 고정**은 세그먼트 API가 아니라 캠페인 생성 시 `CustomerGroup` 생성으로 수행한다 ([database-schema.md](./database-schema.md) §3.2).
 
 ## 5. 캠페인 `API-CAM`
 
@@ -220,8 +226,8 @@ HTTP 상태: `400` 검증, `401` 미인증, `403` 권한, `404` 없음, `409` �
 | POST | `/api/v1/company/users` | `COMPANY_ADMIN` | 계정 초대/생성 |
 | GET | `/api/v1/company/users/:id` | `COMPANY_ADMIN` | 상세 |
 | PATCH | `/api/v1/company/users/:id` | `COMPANY_ADMIN` | 역할·권한 |
-| GET | `/api/v1/company/policy` | `COMPANY_ADMIN` | 회사 정책 |
-| PATCH | `/api/v1/company/policy` | `COMPANY_ADMIN` | 승인 on/off, 식별 필드, import 정책 |
+| GET | `/api/v1/company/policy` | `COMPANY_ADMIN` | 회사 정책 (`maxListColumns` 포함, 읽기 전용) |
+| PATCH | `/api/v1/company/policy` | `COMPANY_ADMIN` | 승인 on/off, 식별 필드, import 정책 (`maxListColumns` **제외**) |
 
 ## 9. 시스템 관리 `API-SYS`
 
@@ -232,6 +238,7 @@ HTTP 상태: `400` 검증, `401` 미인증, `403` 권한, `404` 없음, `409` �
 | GET | `/api/v1/admin/companies` | 회사 목록 |
 | POST | `/api/v1/admin/companies` | 회사 생성 |
 | GET/PATCH | `/api/v1/admin/companies/:id` | 상세·수정 |
+| PATCH | `/api/v1/admin/companies/:companyId/policy` | 회사 정책 중 `maxListColumns` 설정 |
 | GET | `/api/v1/admin/companies/:id/users` | 소속 계정 |
 | POST | `/api/v1/admin/impersonation/start` | 대리 접속 시작 |
 | POST | `/api/v1/admin/impersonation/end` | 종료 |
