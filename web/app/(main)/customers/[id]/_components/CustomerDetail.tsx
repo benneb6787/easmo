@@ -33,10 +33,7 @@ export default function CustomerDetail({
     }
 
     const isCompanyAdmin = session.membershipInfo.role === "COMPANY_ADMIN";
-    if(!isCompanyAdmin) {
-        forbidden();
-    }
-
+    
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         const result = await onSubmit(e);
         if(result) {
@@ -51,7 +48,7 @@ export default function CustomerDetail({
             customerData={customerData} 
             setCustomerData={setCustomerData}
             onSubmit={handleSubmit}
-            readOnly={isLoading}
+            readOnly={isLoading || !isCompanyAdmin}
             refreshKey={`${customerData.id}-${saveRevision}`}
         >
             {
