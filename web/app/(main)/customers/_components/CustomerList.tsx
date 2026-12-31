@@ -18,8 +18,7 @@ export default function CustomerList({
 }: CustomerListProps) {
     const { 
         customers, 
-        searchKeyword, 
-        setSearchKeyword, 
+        setSearchQuery,
         isLoading, 
         isLoadingMore, 
         loadMoreError, 
@@ -42,11 +41,10 @@ export default function CustomerList({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4 gap-2">
             <CustomerToolbar
                 totalCount={customers.totalCount}
-                searchKeyword={searchKeyword}
                 listColumns={listColumns}
                 isDeleting={isDeleting}
                 selectedRows={selectedRows}
-                onSearchKeywordChange={setSearchKeyword}
+                onSearchQueryChange={setSearchQuery}
                 onListColumnsChange={setListColumns}
                 onDeleteCustomers={setIsDeleting}
                 onRefreshCustomers={refreshCustomers}

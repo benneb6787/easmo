@@ -3,13 +3,15 @@ import type { CustomerImportJobColumn } from "@/types/Customer";
 import FieldCombo from "@/components/ui/FieldCombo";
 import ScrollArea from "@/components/ui/ScrollArea";
 import { IMPORT_COLUMN_SKIP_VALUE } from "../_constants/column-mapping";
+import { useMemo } from "react";
 
 type UploadFormStep2Props = {
     formRef: React.RefObject<HTMLFormElement | null>;
     columns: CustomerImportJobColumn[];
     columnForm: Record<string, string> | null;
     companyListColumns: CompanyListColumnsData;
-    onMappingChange: () => void;
+    lastSavedMapping: Record<string, string> | null;
+    onMappingChange: (e: string, columnIndex: number) => void;
 }
 
 export default function UploadFormStep2({ 
@@ -17,14 +19,28 @@ export default function UploadFormStep2({
     columns,
     columnForm,
     companyListColumns,
+    lastSavedMapping,
     onMappingChange,
 }: UploadFormStep2Props) {
     const columnMappingArr = columns.map((column: CustomerImportJobColumn, index: number) => ({
-        [column.header]: columnForm?.[index] || companyListColumns.fields.find(field => (
-            field.fieldKey === column.header || field.label === column.header))?.fieldKey || IMPORT_COLUMN_SKIP_VALUE
+        [column.header]: columnForm?.[String(column.columnIndex)] || lastSavedMapping?.[String(column.columnIndex)] ||
+            companyListColumns.fields.find(field => (
+                field.fieldKey === column.header || field.label === column.header
+            ))?.fieldKey || IMPORT_COLUMN_SKIP_VALUE
     }));
     const columnMapping = columnMappingArr.reduce((acc, curr) => ({ ...acc, ...curr }), {});
     
+    const fieldItems = useMemo(() => (
+        [{
+            code: IMPORT_COLUMN_SKIP_VALUE,
+            value: "매핑 안 함",
+        }].concat(
+            companyListColumns.fields.map(field => ({
+                code: field.fieldKey,
+                value: field.label,
+            }))
+    )), [companyListColumns.fields]);
+
     return (
         <ScrollArea className="flex min-h-0 flex-1 flex-col p-4">
             <div className="text-md font-medium cursor-default">
@@ -41,19 +57,10 @@ export default function UploadFormStep2({
                         <FieldCombo
                             key={`${column.header}-${column.columnIndex}`}
                             name={String(column.columnIndex)}
-                            items={
-                                [{
-                                    code: IMPORT_COLUMN_SKIP_VALUE,
-                                    value: "매핑 안 함",
-                                }].concat(
-                                companyListColumns.fields.map(field => ({
-                                    code: field.fieldKey,
-                                    value: field.label,
-                                }))
-                            )}
+                            items={fieldItems}
                             label={column.header}
                             defaultValue={columnMapping[column.header]}
-                            onChange={() => onMappingChange()}
+                            onChange={(e) => onMappingChange(e, column.columnIndex)}
                             className="flex-0 basis-[calc(50%-8px)]"
                         />
                     ))

@@ -8,6 +8,7 @@ import { mapCompanyListColumns } from "@/lib/map/company";
 import { emptyCustomerInfo } from "@/types/Customer";
 
 import NewCustomer from "./_components/NewCustomer";
+import CustomerSkeleton from "../_components/CustomerSkeleton";
 
 export default async function NewCustomerPage() {
     const breadcrumb = getBreadcrumb("customers-new");
@@ -15,7 +16,7 @@ export default async function NewCustomerPage() {
     return (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <Breadcrumb breadcrumb={breadcrumb} />
-            <Suspense fallback={null}>
+            <Suspense fallback={<CustomerSkeleton message="고객 추가 화면으로 이동 중입니다." />}>
                 <NewCustomerWrapper />
             </Suspense>
         </div>

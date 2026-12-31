@@ -1,8 +1,7 @@
 import type { ApiResult } from "@/lib/api/result";
 import { apiFail } from "@/lib/api/result";
 import type { CustomerListQuery, CustomersList } from "@/types/Customer";
-import type { CompanyListColumnsData, ListColumnField } from "@/types/Company";
-import { useDebounce } from "@/hooks/useDebounce";
+import type { CompanyListColumnsData } from "@/types/Company";
 import { emptyCustomersList } from "@/types/Customer";
 import { useState, useEffect, useCallback, useRef } from "react";
 
@@ -42,9 +41,7 @@ export const useCustomerList = (
         pageSize: DEFAULT_PAGE_SIZE,
     });
 
-    const [searchKeyword, setSearchKeyword] = useState("");
-    const debouncedSearch = useDebounce(searchKeyword, 300);
-    
+    const [searchQuery, setSearchQuery] = useState("");
     const mountRef = useRef(false);
     const [isLoading, setIsLoading] = useState(false);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -57,12 +54,12 @@ export const useCustomerList = (
 
     const [isDeleting, setIsDeleting] = useState(false);
     const [selectedRows, setSelectedRows] = useState<string[]>([]);
-    const handleSelectionChange = (selectedRows: string[]) => {
+    const handleSelectionChange = useCallback((selectedRows: string[]) => {
         setSelectedRows(selectedRows);
-    }
+    }, []);
 
     const resetCounter = useRef(0);
-    const scrollResetKey = `${searchParams.search}-${resetCounter.current}`;
+    const [scrollResetKey, setScrollResetKey] = useState("");
 
     const loadMore = useCallback(() => {
         if(!customers.hasNextPage || isLoading || isLoadingMore || loadMoreError) return;
@@ -86,27 +83,31 @@ export const useCustomerList = (
 
     const refreshCustomers = useCallback(() => {
         resetCounter.current = resetCounter.current + 1;
+        setScrollResetKey(`${searchParams.search}-${resetCounter.current}`);
+
         setSelectedRows([]);
         setSearchParams(prev => ({
             ...prev,
             pageIndex: 1,
         }));
-    }, []);
+    }, [searchParams.search]);
 
     useEffect(() => {
         setErrorMessage(null);
         setLoadMoreError(null);
+
+        setScrollResetKey(`${searchQuery}-${resetCounter.current}`);
         setSearchParams((prev) => {
-            if(prev.search === debouncedSearch) {
+            if(prev.search === searchQuery) {
                 return prev;
             }
             return {
                 ...prev,
-                search: debouncedSearch,
+                search: searchQuery,
                 pageIndex: 1,
             };
         });
-    }, [debouncedSearch]);
+    }, [searchQuery]);
     
     useEffect(() => {
         if(!mountRef.current) {
@@ -182,8 +183,7 @@ export const useCustomerList = (
 
     return {
         customers,
-        searchKeyword,
-        setSearchKeyword,
+        setSearchQuery,
         isLoading,
         isLoadingMore,
         loadMoreError,

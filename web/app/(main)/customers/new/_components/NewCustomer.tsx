@@ -7,10 +7,10 @@ import Button from "@/components/ui/Button";
 
 import { useContext } from "react";
 import { AppSessionContext } from "@/context/AppSessionProvider";
-import { useToast } from "@/context/ToastContext";
-import { useRouter, forbidden } from "next/navigation";
-import { useState, useRef } from "react";
-import { useApiFetch } from "@/hooks/useApiFetch";
+import { forbidden } from "next/navigation";
+import { useCustomerFormSubmit } from "../../_hooks/useCustomerFormSubmit";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 
 type NewCustomerProps = {
     companyListColumns: CompanyListColumnsData;
@@ -21,79 +21,53 @@ export default function NewCustomer({
     companyListColumns,
     customer,
 }: NewCustomerProps) {
-    const apiFetch = useApiFetch();
-    const router = useRouter();
     const session = useContext(AppSessionContext);
-    const { addToast } = useToast();
-    const [isLoading, setIsLoading] = useState(false);
-    const scrollTopRef = useRef(0);
-
+    const router = useRouter();
+    const [customerData, setCustomerData] = useState<CustomerInfo>(customer);
+    const { isLoading, onSubmit, onCancel } = useCustomerFormSubmit("create", undefined);
+    const [isPending, startTransition] = useTransition();
     if(!session) {
         return <></>;
     }
-
+    
     const isCompanyAdmin = session.membershipInfo.role === "COMPANY_ADMIN";
     if(!isCompanyAdmin) {
         forbidden();
     }
 
+
     const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        setIsLoading(true);
-        const formData = new FormData(e.currentTarget);
-        const data = Object.fromEntries(formData.entries()) as CustomerInfo;
-        try {
-            const result = await apiFetch<CustomerInfo>("/api/customers", {
-                method: "POST",
-                body: JSON.stringify(data),
+        const result = await onSubmit(e);
+        if(result) {
+            startTransition(() => {
+                router.replace(`/customers/${result.id}`);
             });
-            
-            if(result.ok) {
-                addToast({
-                    message: "고객 추가에 성공했습니다.",
-                    type: "success",
-                });
-                router.push(`/customers/${result.data.id}`);
-            } 
-        } catch (error) {
-            console.log(error);
-        } finally {
-            setIsLoading(false);
         }
-    }
-
-    const handleCancel = () => {
-        router.back();
-    }
-
-    const changeScrollTop = (scrollTop: number) => {
-        scrollTopRef.current = scrollTop;
     }
 
     return (
         <CustomerForm
             companyListColumns={companyListColumns}
-            customer={customer}
+            customerData={customerData}
+            setCustomerData={setCustomerData}
             readOnly={isLoading}
-            scrollTop={scrollTopRef.current ?? 0}
-            changeScrollTop={changeScrollTop}
             onSubmit={handleSubmit}
         >
             {
                 isCompanyAdmin && (
                     <div className="mt-auto flex min-h-10 justify-end gap-2">
                         <Button
-                            disabled={isLoading}
+                            disabled={isLoading || isPending}
                             variant="solid"
                             intent="ghost"
                             className="flex-1 md:max-w-[140px] md:hidden"
                             type="button"
-                            onClick={handleCancel}
+                            onClick={onCancel}
                         >
                             뒤로가기
                         </Button>
                         <Button
-                            disabled={isLoading}
+                            disabled={isLoading || isPending}
                             variant="solid"
                             intent="primary"
                             className="flex-1 md:max-w-[140px]"
