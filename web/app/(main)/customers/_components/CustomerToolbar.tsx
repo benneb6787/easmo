@@ -4,7 +4,7 @@ import TextBox from "@/components/ui/TextBox";
 import SettingColumnContext from "./SettingColumnContext";
 import AddCustomerContext from "./AddCustomerContext";
 import { formatNumber } from "@/utils/number";
-import { useState, useContext } from "react";
+import { useState, useContext, useEffect } from "react";
 import { CustomerDeleteResult } from "@/types/Customer";
 import type { CompanyListColumnsData } from "@/types/Company";
 import { AppSessionContext } from "@/context/AppSessionProvider";
@@ -13,14 +13,14 @@ import Button from "@/components/ui/Button";
 import { UserXIcon } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
 import { useApiFetch } from "@/hooks/useApiFetch";
+import { useDebounce } from "@/hooks/useDebounce";
 
 type CustomerToolbarProps = {
     totalCount: number;
-    searchKeyword: string;
     listColumns: CompanyListColumnsData;
     isDeleting: boolean;
     selectedRows: string[];
-    onSearchKeywordChange: (value: string) => void;
+    onSearchQueryChange: (value: string) => void;
     onListColumnsChange: (listColumns: CompanyListColumnsData) => void;
     onDeleteCustomers: (isDeleting: boolean) => void;
     onRefreshCustomers: () => void;
@@ -28,11 +28,10 @@ type CustomerToolbarProps = {
 
 export default function CustomerToolbar({
     totalCount,
-    searchKeyword,
     listColumns,
     isDeleting,
     selectedRows,
-    onSearchKeywordChange,
+    onSearchQueryChange,
     onListColumnsChange,
     onDeleteCustomers,
     onRefreshCustomers,
@@ -45,11 +44,10 @@ export default function CustomerToolbar({
     return <CustomerToolbarContent 
         session={appSession}
         totalCount={totalCount}
-        searchKeyword={searchKeyword}
         listColumns={listColumns}
         isDeleting={isDeleting}
         selectedRows={selectedRows}
-        onSearchKeywordChange={onSearchKeywordChange}
+        onSearchQueryChange={onSearchQueryChange}
         onListColumnsChange={onListColumnsChange}
         onDeleteCustomers={onDeleteCustomers}
         onRefreshCustomers={onRefreshCustomers}
@@ -59,15 +57,17 @@ export default function CustomerToolbar({
 export function CustomerToolbarContent({
     session,
     totalCount,
-    searchKeyword,
     listColumns,
     isDeleting,
     selectedRows,
-    onSearchKeywordChange,
+    onSearchQueryChange,
     onListColumnsChange,
     onDeleteCustomers,
     onRefreshCustomers,
 }: CustomerToolbarProps & { session: AppSession }) {
+    const [searchKeyword, setSearchKeyword] = useState("");
+    const debouncedSearch = useDebounce(searchKeyword, 300);
+    
     const [openFieldPopup, setOpenFieldPopup] = useState(false);
     const [openSettingColumnContext, setOpenSettingColumnContext] = useState(false);
     const [loadingDeleteCustomers, setLoadingDeleteCustomers] = useState(false);
@@ -139,6 +139,10 @@ export function CustomerToolbarContent({
 
     const isCompanyAdmin = session.membershipInfo.role === "COMPANY_ADMIN";
     
+    useEffect(() => {
+        onSearchQueryChange(debouncedSearch);
+    }, [debouncedSearch]);
+    
     return (
         <div className={[
             "flex flex-col gap-2 shrink-0",
@@ -208,7 +212,7 @@ export function CustomerToolbarContent({
                         "md:w-54 lg:w-64"
                     }
                     value={searchKeyword}
-                    onChange={(e) => onSearchKeywordChange(e.target.value)}
+                    onChange={(e) => setSearchKeyword(e.target.value)}
                 />
             </div>
         </div>

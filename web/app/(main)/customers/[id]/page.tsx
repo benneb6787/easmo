@@ -12,6 +12,7 @@ import CustomerDetail from "./_components/CustomerDetail";
 
 import CustomerError from "../_components/CustomerError";
 import { notFound } from "next/navigation";
+import CustomerSkeleton from "../_components/CustomerSkeleton";
 
 export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -20,7 +21,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
     return (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <Breadcrumb breadcrumb={breadcrumb} />
-            <Suspense fallback={null}>
+            <Suspense fallback={<CustomerSkeleton message="상세 화면으로 이동 중입니다." />}>
                 <CustomerDetailWrapper id={id} />
             </Suspense>
         </div>

@@ -1,6 +1,7 @@
 import DataGrid from "@/components/ui/DataGrid/DataGrid";
 import type { ImportPreviewRow, ImportPreviewRowsList } from "@/types/Customer";
 import type { DataGridColumn } from "@/types/DataGrid";
+import { useMemo } from "react";
 
 type ImportPreviewTableProps = {
     rowsList: ImportPreviewRowsList;
@@ -36,7 +37,7 @@ export default function ImportPreviewTable({
     loadMore,
     retryLoadMore,
 }: ImportPreviewTableProps) {
-    const columns = getDataGridColumns(rowsList.columns);
+    const columns = useMemo(() => getDataGridColumns(rowsList.columns), [rowsList.columns]);
     return (
         <div className="flex min-h-[240px] flex-1 flex-col">
             <DataGrid

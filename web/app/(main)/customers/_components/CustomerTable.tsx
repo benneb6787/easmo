@@ -4,18 +4,19 @@ import type { DataGridColumn } from "@/types/DataGrid";
 import type { CompanyListColumnsData, ListColumnField } from "@/types/Company";
 import { formatNumber, formatPhoneNumber } from "@/utils/number";
 import Link from "next/link";
+import { useMemo } from "react";
 
 function getDataGridColumns({
     columns,
-    fieldList,
+    fieldMap,
     isDeleting,
 }: {
     columns: CustomerListColumn[];
-    fieldList: ListColumnField[];
+    fieldMap: Record<string, ListColumnField>;
     isDeleting: boolean;
 }): DataGridColumn<CustomerRow>[] {
     const customColumns = columns.map((column) => {
-        const field = fieldList.find((field) => field.fieldKey === column.fieldKey);
+        const field = fieldMap[column.fieldKey];
         if(field?.isFixed) {
             return {
                 dataField: column.fieldKey as keyof CustomerRow,
@@ -110,7 +111,17 @@ export default function CustomerTable({
     onSelectionChange,
     scrollResetKey
 }: CustomerTableProps) {
-    const columns = getDataGridColumns({ columns: customers?.columns ?? [], fieldList: listColumns.fields, isDeleting });
+    const fieldMap = useMemo(() => {
+        return listColumns.fields.reduce((acc, field) => {
+            acc[field.fieldKey] = field;
+            return acc;
+        }, {} as Record<string, ListColumnField>);
+    }, [listColumns.fields]);
+    const columns = useMemo(() => 
+        getDataGridColumns({ columns: customers?.columns ?? [], fieldMap: fieldMap, isDeleting }), 
+        [customers?.columns, fieldMap, isDeleting],
+    );
+    
     const dataSource: CustomerRow[] = customers?.rows ?? [];
     return (
         <>
@@ -118,7 +129,7 @@ export default function CustomerTable({
                 dataSource={dataSource}
                 columns={columns}
                 keyExpr="id"
-                renderingMode="standard"
+                renderingMode="virtual"
                 showColumnLines={true}
                 noDataText={errorMessage ?? "데이터가 없습니다."}
                 isLoading={isLoading}

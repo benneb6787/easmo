@@ -38,11 +38,11 @@ export default function Combo({
                 defaultValue={defaultValue} 
                 disabled={disabled} 
                 {...props}
+                onValueChange={(value) => onChange?.(value)}
             >
                 <Select.Trigger 
                     id={id} 
                     placeholder={placeholder} 
-                    onChange={(event) => onChange?.(event.target.value)} 
                 />
                 <Select.Content 
                     position="popper" 

@@ -13,6 +13,7 @@ import { mapCompanyListColumns } from "@/lib/map/company";
 import { emptyCompanyListColumns, type CompanyListColumnsData } from "@/types/Company";
 
 import CustomerError from "./_components/CustomerError";
+import CustomerSkeleton from "./_components/CustomerSkeleton";
 
 export default function CustomersPage() {
     const breadcrumb = getBreadcrumb("customers");
@@ -20,7 +21,7 @@ export default function CustomersPage() {
     return (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <Breadcrumb breadcrumb={breadcrumb} />
-            <Suspense fallback={null}>
+            <Suspense fallback={<CustomerSkeleton message="고객 목록 화면으로 이동 중입니다." />}>
                 <Customers />
             </Suspense>
         </div>
@@ -32,6 +33,7 @@ async function Customers(): Promise<React.ReactNode> {
     if(!session.session) {
         return <></>;
     }
+    
     const result = await getCustomers({
         search: "",
         pageIndex: 1,
