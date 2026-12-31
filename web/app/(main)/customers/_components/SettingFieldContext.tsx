@@ -3,6 +3,7 @@ import Popover from "@/components/ui/Popover";
 import Button from "@/components/ui/Button";
 import List from "@/components/ui/List";
 import { PlusIcon } from "lucide-react";
+import { useMemo } from "react";
 
 type SettingFieldContextProps = {
     fields: ListColumnField[];
@@ -19,10 +20,10 @@ export default function SettingFieldContext({
         onSelectedFieldsChange(codes)
     }
 
-    const listItems = fields.map((field) => ({
+    const listItems = useMemo(() => fields.map((field) => ({
         code: field.fieldKey,
         value: field.label,
-    }));
+    })), [fields]);
 
 
     return (

@@ -44,7 +44,7 @@ export function useSummary(
                 ) {
                     return;
                 }
-                console.error("error: ", error);
+                console.log(error);
             } 
         })();
 

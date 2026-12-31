@@ -7,42 +7,44 @@ import FieldNumber from "@/components/ui/FieldNumberText";
 import FieldCombo from "@/components/ui/FieldCombo";
 import FieldCheck from "@/components/ui/FieldCheck";
 import ScrollArea from "@/components/ui/ScrollArea";
-import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
+import { useCallback, useMemo } from "react";
 import "./CustomerForm.css";
 
 type CustomerInfoProps = {
     companyListColumns: CompanyListColumnsData;
-    customer: CustomerInfo;
-    readOnly: boolean;
-    scrollTop: number;
-    changeScrollTop: (scrollTop: number) => void;
+    customerData: CustomerInfo;
+    setCustomerData: (customerData: CustomerInfo) => void;
     onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
+    readOnly?: boolean;
+    refreshKey?: string;
     children: React.ReactNode;
 }
 
 export default function CustomerForm({ 
     companyListColumns, 
-    customer,
-    readOnly,
-    scrollTop,
-    changeScrollTop,
+    customerData,
+    setCustomerData,
     onSubmit,
+    readOnly,
+    refreshKey,
     children
 }: CustomerInfoProps) {
-    
-    const [customerData, setCustomerData] = useState<CustomerInfo>(customer);
-    const coreFields = companyListColumns.fields.filter((field) => field.storageKind === "CORE");
-    const consentFiels = companyListColumns.fields.filter((field) => field.storageKind === "CONSENT");
-    const nonCoreFields = companyListColumns.fields.filter((field) => field.storageKind !== "CORE" && field.storageKind !== "CONSENT");
-    const usedNonCoreFields = nonCoreFields.filter((field) => Object.keys(customerData).includes(field.fieldKey));
-    const selectedFieldsKeys = usedNonCoreFields.map((field) => field.fieldKey);
-
-    const scrollAreaRef = useRef<HTMLDivElement>(null);
-    const onScroll = useCallback(() => {
-        if (scrollAreaRef.current) {
-            changeScrollTop(scrollAreaRef.current.scrollTop);
+    const { coreFields, consentFiels, nonCoreFields } = useMemo(() => {
+        const fields = companyListColumns.fields;
+        return {
+            coreFields: fields.filter((field) => field.storageKind === "CORE"),
+            consentFiels: fields.filter((field) => field.storageKind === "CONSENT"),
+            nonCoreFields: fields.filter((field) => field.storageKind !== "CORE" && field.storageKind !== "CONSENT"),
         }
-    }, []);
+    }, [companyListColumns.fields]);
+
+    const { usedNonCoreFields, selectedFieldsKeys } = useMemo(() => {
+        const usedFields = nonCoreFields.filter((field) => Object.keys(customerData).includes(field.fieldKey));
+        return {
+            usedNonCoreFields: usedFields,
+            selectedFieldsKeys: usedFields.map((field) => field.fieldKey),
+        }
+    }, [nonCoreFields, customerData]);
 
     const handleSelectedFieldsChange = useCallback((codes: string[]) => {
         const newCustomerData = { ...customerData };
@@ -72,26 +74,12 @@ export default function CustomerForm({
         }
 
         setCustomerData(newCustomerData);
-    }, [customerData]);
-
-    useLayoutEffect(() => {
-        if(scrollTop > 0) {
-            scrollAreaRef.current?.scrollTo({
-                top: scrollTop
-            });
-        }
-    }, [scrollTop]);
-
-    useEffect(() => {
-        setCustomerData(customer);
-    }, []);
+    }, [customerData, usedNonCoreFields, nonCoreFields]);
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
             <ScrollArea 
                 className="customer-form-scroll min-h-0 flex-1" 
-                ref={scrollAreaRef}
-                onScroll={onScroll}
             >
                 <form
                     className="flex min-h-full w-full flex-col gap-2 p-4"
@@ -102,7 +90,7 @@ export default function CustomerForm({
                         {
                             coreFields.map((field) => (                    
                                 <FieldText 
-                                    key={field.fieldKey} 
+                                    key={`${field.fieldKey}-${refreshKey}`} 
                                     name={field.fieldKey}
                                     label={field.label}
                                     defaultValue={customerData[field.fieldKey]}
@@ -119,6 +107,7 @@ export default function CustomerForm({
                         {
                             !readOnly && (
                                 <SettingFieldContext 
+                                    key={`${refreshKey}-setting-field-context`}
                                     fields = {nonCoreFields}
                                     selectedCodes = {selectedFieldsKeys}
                                     onSelectedFieldsChange = {handleSelectedFieldsChange}
@@ -134,7 +123,7 @@ export default function CustomerForm({
                             usedNonCoreFields.map((field) => (
                                 field.dataType === "TEXT" ? (
                                     <FieldText 
-                                        key={field.fieldKey} 
+                                        key={`${field.fieldKey}-${refreshKey}`} 
                                         label={field.label} 
                                         name={field.fieldKey}
                                         defaultValue={customerData[field.fieldKey]} 
@@ -143,7 +132,7 @@ export default function CustomerForm({
                                     />
                                 ) : field.dataType === "NUMBER" ? (
                                     <FieldNumber 
-                                        key={field.fieldKey} 
+                                        key={`${field.fieldKey}-${refreshKey}`} 
                                         label={field.label} 
                                         name={field.fieldKey}
                                         defaultValue={customerData[field.fieldKey]} 
@@ -152,7 +141,7 @@ export default function CustomerForm({
                                     />
                                 ) : field.dataType === "ENUM" ? (
                                     <FieldCombo 
-                                        key={field.fieldKey} 
+                                        key={`${field.fieldKey}-${refreshKey}`} 
                                         label={field.label} 
                                         name={field.fieldKey}
                                         disabled={readOnly}
@@ -162,7 +151,7 @@ export default function CustomerForm({
                                     />
                                 ) : field.dataType === "BOOLEAN" ? (
                                     <FieldCheck 
-                                        key={field.fieldKey} 
+                                        key={`${field.fieldKey}-${refreshKey}`} 
                                         label={field.label} 
                                         name={field.fieldKey}
                                         isChecked={customerData[field.fieldKey] === "true"} 
@@ -188,7 +177,7 @@ export default function CustomerForm({
                         {
                             consentFiels.map((field) => (       
                                 <FieldCombo 
-                                    key={field.fieldKey} 
+                                    key={`${field.fieldKey}-${refreshKey}`} 
                                     label={field.label} 
                                     name={field.fieldKey}
                                     disabled={readOnly}
